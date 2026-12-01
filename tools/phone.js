@@ -38,6 +38,7 @@ if(PHONE){
   const locChip=chip(locGrp,'Show where I am',false,()=>{you.watch?stopLoc():startLoc(true)});
   document.querySelector('.bar').appendChild(locGrp);
   pf.appendChild(document.getElementById('legend'));
+  const galnav=document.querySelector('header .galnav');if(galnav)pf.appendChild(galnav);
   const about=document.createElement('details');about.className='about';
   about.innerHTML='<summary>About this map</summary>';
   wrap.querySelectorAll('header .sub, header .upd, .wrap>.note').forEach(n=>{const p=document.createElement('p');p.innerHTML=n.innerHTML;about.appendChild(p)});

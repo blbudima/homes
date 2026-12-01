@@ -1,6 +1,7 @@
 // Locks the map page with a password (StatiCrypt), using our own lock screen.
 // Usage: node encrypt.js <in.html> <out.html> <salt-config.json>
 // Key: HH_PASSWORD (the password) or HH_KEY (the hashed key from the share link).
+// Optional: HH_TITLE, HH_BUTTON and HH_INSTR change the lock screen's text (used for extra pages).
 // The salt must stay the same across deploys, or saved logins and share links stop working.
 const fs = require("fs");
 const path = require("path");
@@ -28,14 +29,14 @@ const { encodeWithHashedPassword, decode } = codec.init(cryptoEngine);
   genFile({
     is_remember_enabled: "true",
     js_staticrypt: buildStaticryptJS(),
-    template_button: "Open the map",
+    template_button: process.env.HH_BUTTON || "Open the map",
     template_color_primary: "",
     template_color_secondary: "",
     template_error: "That password didn't work. Check it and try again.",
-    template_instructions: "Homes we're looking at in the South Bay. Type the password to open the map.",
+    template_instructions: process.env.HH_INSTR || "Homes we're looking at in the South Bay. Type the password to open the map.",
     template_placeholder: "",
     template_remember: "Remember me on this device",
-    template_title: "Home Hunt Map",
+    template_title: process.env.HH_TITLE || "Home Hunt Map",
     template_toggle_show: "Show password",
     template_toggle_hide: "Hide password",
     staticrypt_config: {
