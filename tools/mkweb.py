@@ -69,13 +69,24 @@ CSS = '''
 .pp-drive:empty{display:none}
 .pp-drive b{color:var(--ink);font-variant-numeric:tabular-nums}
 .dist{font-size:12.5px;font-weight:700;color:var(--you);font-variant-numeric:tabular-nums}
+.galnav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;color:var(--muted);margin:10px 0 0}
+.galnav a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;text-decoration:none}
+.galnav a:hover{border-color:var(--ink)}
+.pp-links a.pp-gal{color:var(--red)}
 '''
+
+# ---- report photo galleries: extra locked pages in this repo, linked from the header and the home's pop-up
+# (each gallery is built outside the repo and locked with tools/encrypt.js; see README)
+GALLERIES = [('1255 Briarberry Ct', 'briarberry-photos.html', '1255 Briarberry Ct')]
+GALNAV = '<p class="galnav"><span>Report photos:</span>' + ''.join('<a href="%s">%s</a>' % (p, l) for _, p, l in GALLERIES) + '</p>'
+GAL_JS = ('const GAL=' + '{' + ','.join('"%s":"%s"' % (a, p) for a, p, _ in GALLERIES) + '}'
+          + ';function galFor(h){const a=String(h.a||"");for(const k in GAL)if(a.startsWith(k))return GAL[k];return null}\n')
 rep('.leaflet-control-attribution{font-size:10px}\n</style>', '.leaflet-control-attribution{font-size:10px}\n' + CSS + PHONE_CSS + '</style>')
 
 # ---- markup
 rep('or tap a marker or a row for details.',
     'or tap a marker or a row for details. Tap the target button on the map to see where you are; each home\'s pop-up has Directions and the drive time from you.')
-rep('</p>\n  </header>', '</p>\n    <p class="upd">Sheet data as of ' + asof + '</p>\n  </header>')
+rep('</p>\n  </header>', '</p>\n    <p class="upd">Sheet data as of ' + asof + '</p>\n    ' + GALNAV + '\n  </header>')
 rep('<div class="grp" id="f-zip"><span>Show</span></div>',
     '<div class="grp" id="f-zip"><span>Show</span></div>\n    <div class="grp" id="f-ord"><span>Order</span></div>')
 rep('<div id="map" role="region" aria-label="Map of homes"></div>',
@@ -216,6 +227,10 @@ rep("const ABBR={", '''const fo=document.getElementById('f-ord');const ordBtns=[
 const ABBR={''')
 
 rep('render();zipShow();', PHONE_JS + '\nrender();zipShow();')
+
+# report-photo link in the pop-up (and the phone's home sheet, which reuses popupHtml)
+rep("function popupHtml(h){", GAL_JS + "function popupHtml(h){")
+rep("""'<div class="pp-links">'+(h.link?""", """'<div class="pp-links">'+(galFor(h)?'<a class="pp-gal" href="'+galFor(h)+'">Report photos</a>':'')+(h.link?""")
 
 open(out, 'w', encoding='utf-8').write(t)
 print('ok', out, len(t), 'as of', asof)
