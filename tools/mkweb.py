@@ -77,8 +77,8 @@ CSS = '''
 
 # ---- report photo galleries: extra locked pages in this repo, linked from the header and the home's pop-up
 # (each gallery is built outside the repo and locked with tools/encrypt.js; see README)
-GALLERIES = [('1255 Briarberry Ct', 'briarberry-photos.html', '1255 Briarberry Ct')]
-GALNAV = '<p class="galnav"><span>Report photos:</span>' + ''.join('<a href="%s">%s</a>' % (p, l) for _, p, l in GALLERIES) + '</p>'
+GALLERIES = [('1255 Briarberry Ct', 'briarberry.html', '1255 Briarberry Ct')]
+GALNAV = '<p class="galnav"><span>Report and visit:</span>' + ''.join('<a href="%s">%s</a>' % (p, l) for _, p, l in GALLERIES) + '</p>'
 GAL_JS = ('const GAL=' + '{' + ','.join('"%s":"%s"' % (a, p) for a, p, _ in GALLERIES) + '}'
           + ';function galFor(h){const a=String(h.a||"");for(const k in GAL)if(a.startsWith(k))return GAL[k];return null}\n')
 rep('.leaflet-control-attribution{font-size:10px}\n</style>', '.leaflet-control-attribution{font-size:10px}\n' + CSS + PHONE_CSS + '</style>')

@@ -17,9 +17,15 @@ A private, password-protected map of homes we're looking at. The page is encrypt
 - To lock a new photo page built outside the repo:
   `HH_PASSWORD=... HH_TITLE='Home Hunt Photos' HH_BUTTON='Open the photos' node tools/encrypt.js <inner.html> <name>.html .staticrypt.json`
 
-## Visit video pages
+## Home pages (report and visit)
 
-- `briarberry-visit.html`: the Dec 2 second visit to 1255 Briarberry Ct, as a chaptered highlight video with
-  notes. Locked with the same password and salt as the map. The video lives in `media/briarberry-visit/part*.bin`,
+- `briarberry.html`: one page for 1255 Briarberry Ct with two tabs: "Inspection report" (every report photo)
+  and "Dec 2 visit" (`#visit`: the chaptered highlight video, a site plan showing where you were, and notes).
+  Locked with the same password and salt as the map. The video lives in `media/briarberry-visit/part*.bin`,
   encrypted with AES-GCM; the key is only inside the locked page, so the repo never holds a playable copy.
-- `tools/visits.py` adds the visit-video links to the map's header and pop-ups on every rebuild.
+- GitHub Pages gzips the `.bin` files, so the page reads the whole response before decrypting instead of
+  trusting Content-Length.
+- `briarberry-photos.html` and `briarberry-visit.html` are now tiny redirects to `briarberry.html`, so old links
+  still work.
+- The map's header button comes from `GALLERIES` in `tools/mkweb.py`; `tools/visits.py` adds the
+  "Visit video" links (to `briarberry.html#visit`) to the pop-up on every rebuild.
