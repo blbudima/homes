@@ -1,3 +1,4 @@
 node_modules/
 *.inner.html
 inner.html
+__pycache__/

@@ -232,5 +232,10 @@ rep('render();zipShow();', PHONE_JS + '\nrender();zipShow();')
 rep("function popupHtml(h){", GAL_JS + "function popupHtml(h){")
 rep("""'<div class="pp-links">'+(h.link?""", """'<div class="pp-links">'+(galFor(h)?'<a class="pp-gal" href="'+galFor(h)+'">Report photos</a>':'')+(h.link?""")
 
+# visit-video links (see visits.py)
+sys.path.insert(0, HERE)
+import visits
+t = visits.apply(t)
+
 open(out, 'w', encoding='utf-8').write(t)
 print('ok', out, len(t), 'as of', asof)
