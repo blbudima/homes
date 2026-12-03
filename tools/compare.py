@@ -235,9 +235,12 @@ def apply(t):
         t = rep("compBlock(h.comp)+", "compBlock(h.comp,h)+cmpBlock(h)+")
     if t.count("function popupHtml(h){") != 1:
         raise SystemExit("compare.py: popupHtml not found once")
-    t = t.replace("function popupHtml(h){", JS + "\nfunction popupHtml(h){", 1)
-    k = t.index("</style>")  # the page's main stylesheet comes first
-    t = t[:k] + CSS + "\n" + t[k:]
+    # styles go in through script, so the page's own <style> blocks stay byte-for-byte as they were
+    css = CSS.replace("/*cmp:css:start*/", "").replace("/*cmp:css:end*/", "").strip()
+    inject = ("(function(){if(document.getElementById('cmp-css'))return;const s=document.createElement('style');"
+              "s.id='cmp-css';s.textContent=" + json.dumps(css) + ";(document.head||document.documentElement).appendChild(s)})();\n")
+    js = JS.replace("/*cmp:js:start*/", "/*cmp:js:start*/\n" + inject, 1)
+    t = t.replace("function popupHtml(h){", js + "\nfunction popupHtml(h){", 1)
     print("compare.py: %d of %d homes compared; bands %s; sales %s to %s" % (
         n, len(d["homes"]), ",".join(str(b) for b in BANDS if start <= months_back(asof, b) + timedelta(days=10)),
         start.isoformat(), asof.isoformat()), file=sys.stderr)
