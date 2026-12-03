@@ -32,6 +32,6 @@ A private, password-protected map of homes we're looking at. The page is encrypt
 
 ## How it compares (pop-ups)
 
-`tools/compare.py` runs inside `mkweb.py` on every deploy. It adds a "How it compares" section to each home's pop-up: price per sq ft, price per sq ft of lot, living space, lot size and year built, each against same-type homes sold nearby in the last 6 months (median, where the home falls, and a plain sentence).
+`tools/compare.py` runs inside `mkweb.py` on every deploy (and can patch other map pages: `python3 tools/compare.py page.html`). It adds a "How it compares" section to each home's pop-up: price per sq ft, price per sq ft of lot, living space, lot size and year built, each against same-type homes sold nearby, with the median, where the home falls, and a plain sentence. A switch picks the time band: 6 (default), 12, 18 or 24 months. Longer bands also show how prices moved (median price per sq ft in the last 6 months vs older sales).
 
-The sales come from `tools/sold-sales.json`: public Redfin sold-home data (ZIP, home group, price, sq ft, lot, year built, map point, sold date), with no addresses and nothing about the homes on the map. Refresh it about monthly from Redfin's sold CSVs.
+The sales come from `tools/sold-sales.json`: public Redfin sold-home data (ZIP, home group, price, sq ft, lot, year built, map point, sold date), with no addresses and nothing about the homes on the map. It's a rolling 24-month table. To refresh it (about monthly), download each ZIP's "sold in the last 3 months" CSV from Redfin into one folder and run `python3 tools/sold_update.py <folder>`: it adds the new sales and drops ones older than 24 months.
