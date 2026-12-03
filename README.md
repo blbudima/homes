@@ -29,3 +29,9 @@ A private, password-protected map of homes we're looking at. The page is encrypt
   still work.
 - The map's header button comes from `GALLERIES` in `tools/mkweb.py`; `tools/visits.py` adds the
   "Visit video" links (to `briarberry.html#visit`) to the pop-up on every rebuild.
+
+## How it compares (pop-ups)
+
+`tools/compare.py` runs inside `mkweb.py` on every deploy. It adds a "How it compares" section to each home's pop-up: price per sq ft, price per sq ft of lot, living space, lot size and year built, each against same-type homes sold nearby in the last 6 months (median, where the home falls, and a plain sentence).
+
+The sales come from `tools/sold-sales.json`: public Redfin sold-home data (ZIP, home group, price, sq ft, lot, year built, map point, sold date), with no addresses and nothing about the homes on the map. Refresh it about monthly from Redfin's sold CSVs.

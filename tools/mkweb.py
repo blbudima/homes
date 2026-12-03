@@ -237,5 +237,9 @@ sys.path.insert(0, HERE)
 import visits
 t = visits.apply(t)
 
+# 'How it compares' in every pop-up (see compare.py)
+import compare
+t = compare.apply(t)
+
 open(out, 'w', encoding='utf-8').write(t)
 print('ok', out, len(t), 'as of', asof)
