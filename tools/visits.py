@@ -4,7 +4,7 @@ which has a tab for the inspection report photos and one for each visit (video a
 Only addresses, file names and labels live here; the notes and video stay inside the locked page
 and its encrypted video files (media/<name>/part*.bin)."""
 
-VISITS = [('1255 Briarberry Ct', 'briarberry.html#dec3')]  # opens the newest visit; the page has a tab for each
+VISITS = [('1255 Briarberry Ct', 'briarberry.html#dec4')]  # opens the newest visit; the page has a tab for each
 
 VIS_CSS = ('.pp-links a.pp-vis{background:var(--ink);color:var(--bg)!important;border-color:var(--ink);padding:4px 10px;border-radius:999px}'
            '.pp-visbig{display:flex;align-items:center;justify-content:center;min-height:44px;margin:12px 0 2px;padding:6px 14px;border-radius:12px;background:var(--ink);color:var(--bg)!important;font-weight:700;font-size:14px;text-align:center;text-decoration:none}\n')
@@ -21,7 +21,7 @@ def apply(t):
     t = rep('function popupHtml(h){', js + 'function popupHtml(h){')
     t = rep("""'<div class="pp-links">'+""",
             """'<div class="pp-links">'+(visFor(h)?'<a class="pp-vis" href="'+visFor(h)+'">▶ Visit videos</a>':'')+""")
-    t = rep("prosCons(h)+", "(visFor(h)?'<a class=\"pp-visbig\" href=\"'+visFor(h)+'\">▶ Watch your visit videos: the Dec 3 BART noise check and the Dec 2 walk-through</a>':'')+prosCons(h)+")
+    t = rep("prosCons(h)+", "(visFor(h)?'<a class=\"pp-visbig\" href=\"'+visFor(h)+'\">▶ Watch your visit videos: the Dec 4 night check, the Dec 3 BART test and the Dec 2 walk-through</a>':'')+prosCons(h)+")
     i = t.find('</style>')
     t = t[:i] + VIS_CSS + t[i:]
     return t
