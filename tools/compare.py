@@ -54,6 +54,9 @@ const CMPK={
   lot:{t:'Lot size',f:v=>v.toLocaleString('en-US')+' sq ft',hi:'Bigger lot than',lo:'Smaller lot than',good:1},
   yb:{t:'Year built',f:v=>String(v),hi:'Newer than',lo:'Older than',good:1}};
 let CMPB='6';const CMPH=[];
+function compBand(p,k,h){if(!p)return '';const r=Math.round(p.d),good=r<=5,v=r<=-5?(-r)+'% below comps':r<=5?'In line with comps ('+(r>0?'+':'')+r+'%)':r+'% above comps';
+  return '<div class="pp-comp" style="--k:var(--'+(good?'good':'bad')+')"><b class="v">'+esc(v)+' <small style="font-weight:600;color:var(--muted)">· last '+k+' months</small></b>Comp value <span class="cv">'+esc(p.cv)+'</span> from '+p.n+' '+esc(p.g)+' sold '+esc(p.w)+' in the last '+k+' months, all within '+p.s+'% of its size (median $'+p.m.toLocaleString('en-US')+'/sq ft).'+(p.n<8?' A small group, so treat it as rough.':'')+(k!=='6'?' Older sales are at older prices, so the 6-month figure is the one to judge the asking price by.':'')+'</div>'}
+function cmpPrice(h,k){if(k==='6'&&h.comp)return compBlock(h.comp,h).replace('</b>',' <small style="font-weight:600;color:var(--muted)">· last 6 months</small></b>');const c=h.cmp&&h.cmp.b&&h.cmp.b[k];return c&&c.pc?compBand(c.pc,k,h):(h.comp?compBlock(h.comp,h):'')}
 function cmpInner(h){const C=h.cmp,B=C.b||{},keys=Object.keys(B).sort((a,b)=>a-b);
   const k=B[CMPB]?CMPB:(B['6']?'6':keys[0]),c=B[k];if(!c)return '';
   const seg=keys.length>1?'<span class="cmp-seg" role="group" aria-label="Sales from the last">'+keys.map(x=>'<button type="button" data-cmpb="'+x+'" aria-pressed="'+(x===k)+'">'+x+' mo</button>').join('')+'</span>':'';
@@ -65,8 +68,8 @@ function cmpInner(h){const C=h.cmp,B=C.b||{},keys=Object.keys(B).sort((a,b)=>a-b
       '<span class="bar" role="img" aria-label="'+esc(K.t)+': '+p+'th percentile"><span class="dot" style="left:'+Math.max(2,Math.min(98,p))+'%"></span></span>'+
       '<span class="s">'+s+(n<c.n?' ('+n+' sales had this figure.)':'')+'</span></li>'}).join('');
   const tr=c.tr?'<div class="cmp-tr">Older sales are at older prices. Within this group, the median price per sq ft was <b>$'+c.tr[0].toLocaleString('en-US')+'</b> for sales in the last 6 months and <b>$'+c.tr[1].toLocaleString('en-US')+'</b> for the older ones. Longer bands help most for size, lot and year built.</div>':'';
-  return '<div class="cmp-head"><h4>How it compares</h4>'+seg+'</div><div class="cmp-sub">Against all '+c.n+' '+esc(c.g)+' sold '+esc(c.w)+' in the '+(k==='6'?'last 6 months':k+' months')+' to '+esc(C.asof||'')+(c.n<12?' (a small group, so treat it as rough)':'')+'. Lowest is on the left; the tick is the median.</div>'+tr+'<ul class="cmp">'+rows+'</ul>'}
-function cmpBlock(h){if(!h.cmp||!h.cmp.b)return '';let i=CMPH.indexOf(h);if(i<0){CMPH.push(h);i=CMPH.length-1}return '<div class="cmpw" data-cmpi="'+i+'">'+cmpInner(h)+'</div>'}
+  return cmpPrice(h,k)+'<div class="cmp-head"><h4>How it compares</h4>'+seg+'</div><div class="cmp-sub">Against all '+c.n+' '+esc(c.g)+' sold '+esc(c.w)+' in the '+(k==='6'?'last 6 months':k+' months')+' to '+esc(C.asof||'')+(c.n<12?' (a small group, so treat it as rough)':'')+'. Lowest is on the left; the tick is the median.</div>'+tr+'<ul class="cmp">'+rows+'</ul>'}
+function cmpBlock(h){if(!h.cmp||!h.cmp.b)return compBlock(h.comp,h);let i=CMPH.indexOf(h);if(i<0){CMPH.push(h);i=CMPH.length-1}return '<div class="cmpw" data-cmpi="'+i+'">'+cmpInner(h)+'</div>'}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmpb]');if(!b)return;const w=b.closest('.cmpw');if(!w)return;
   e.preventDefault();e.stopPropagation();CMPB=b.dataset.cmpb;w.innerHTML=cmpInner(CMPH[+w.dataset.cmpi]);const nb=w.querySelector('[data-cmpb="'+CMPB+'"]');if(nb)nb.focus({preventScroll:true})},true);
 function likeSqft(h){const c=h.comp;if(!c||!c.cv||!h.sq)return '';const v=Math.round(parseFloat(String(c.cv).replace(/[^\d.]/g,''))/parseFloat(String(h.sq).replace(/[^\d.]/g,'')));return v?' They\'re all close to its size, and their median is $'+v.toLocaleString('en-US')+'/sq ft.':''}
@@ -146,6 +149,42 @@ def med(vals):
     return statistics.median(vals) if vals else 0
 
 
+def price_comps(h, sales, zipc):
+    """The sheet's Price vs Comparables method, run on one band's sales: same group, within 25%
+    of the home's size (40% if fewer than 5), same ZIP, then 1.5 and 3 miles; detached homes
+    finally pool detached with and without an HOA. Comp value = median $/sq ft x its sq ft."""
+    price, sq = num(h.get("price")), num(h.get("sq"))
+    if not price or not sq:
+        return None
+    lat, lng = num(h.get("lat")), num(h.get("lng"))
+    gs = GMAP.get(h.get("kind"), ["det"])
+    sets = [gs] + ([["det", "dethoa"]] if h.get("kind") in ("det", "dethoa") and len(gs) == 1 else [])
+    steps = [("zip", .25), ("zip", .40)] + ([(1.5, .40), (3.0, .40)] if lat is not None else [])
+    best = None
+    for groups in sets:
+        for where, tol in steps:
+            pool = [x for x in sales if x["group"] in groups and x["sqft"] and abs(x["sqft"] - sq) <= tol * sq
+                    and (x["zip"] == zipc if where == "zip" else
+                         (x["lat"] is not None and miles(lat, lng, x["lat"], x["lng"]) <= where))]
+            w = "in ZIP " + zipc if where == "zip" else "within %s miles" % ("1.5" if where == 1.5 else "3")
+            got = (pool, groups, w, tol)
+            if len(pool) >= 5:
+                best = got
+                break
+            if best is None or len(pool) > len(best[0]):
+                best = got
+        if best and len(best[0]) >= 5:
+            break
+    if not best or len(best[0]) < 3:
+        return None
+    pool, groups, w, tol = best
+    m = med([x["price"] / x["sqft"] for x in pool])
+    cv = m * sq
+    return {"d": round((price / cv - 1) * 100, 1), "cv": "${:,.0f}".format(round(cv, -3)), "n": len(pool),
+            "w": w, "s": int(tol * 100), "m": round(m),
+            "g": GNAME["alldet"] if len(groups) == 2 else GNAME[groups[0]]}
+
+
 def compare_band(h, sales, recent_cut):
     m = re.search(r"(\d{5})\s*$", h.get("a", ""))
     if not m:
@@ -175,6 +214,9 @@ def compare_band(h, sales, recent_cut):
         yv = [x["year_built"] for x in pool]
         rows.append(["yb", int(yb), int(med(yv)), pct(yv, yb), len([x for x in yv if x])])
     out = {"g": name, "w": where, "n": len(pool), "r": rows}
+    pc = price_comps(h, sales, m.group(1))
+    if pc:
+        out["pc"] = pc
     new = [x["price"] / x["sqft"] for x in pool if x["d"] >= recent_cut]
     old = [x["price"] / x["sqft"] for x in pool if x["d"] < recent_cut]
     if len(new) >= 5 and len(old) >= 5:
@@ -230,9 +272,11 @@ def apply(t):
     t = rep("(h.ppsfz?' ('+esc(h.ppsfz)+')':'')", "(h.ppsfz?' ('+esc(ppsfzTxt(h.ppsfz))+')':'')")
     t = rep("' in the last 6 months.</div>'}", "' in the last 6 months.'+(H?likeSqft(H):'')+'</div>'}")
     t = rep("function compBlock(c){if(!c)return '';", "function compBlock(c,H){if(!c)return '';")
-    if "compBlock(h.comp,h)+cmpBlock(h)+" not in t:
+    if "compBlock(h.comp,h)+cmpBlock(h)+" in t:
+        t = t.replace("compBlock(h.comp,h)+cmpBlock(h)+", "cmpBlock(h)+", 1)
+    elif not re.search(r"\bcmpBlock\(h\)\+", t):
         t = t.replace("compBlock(h.comp,h)+", "compBlock(h.comp)+", 1)
-        t = rep("compBlock(h.comp)+", "compBlock(h.comp,h)+cmpBlock(h)+")
+        t = rep("compBlock(h.comp)+", "cmpBlock(h)+")
     if t.count("function popupHtml(h){") != 1:
         raise SystemExit("compare.py: popupHtml not found once")
     # styles go in through script, so the page's own <style> blocks stay byte-for-byte as they were
