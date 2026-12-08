@@ -163,7 +163,7 @@ const zipG=L.layerGroup(), zipLab=L.layerGroup();
   L.marker(z.l,{interactive:false,keyboard:false,zIndexOffset:-2000,icon:L.divIcon({className:'',html:'<div class="ziplab'+(PREFZIP.has(z.z)?' pref':'')+'">'+z.z+'</div>',iconSize:[0,0]})}).addTo(zipLab)});
 const redPoly=D.red?L.polygon(D.red,{color:css('--red'),weight:2,dashArray:'6 5',fillColor:css('--red'),fillOpacity:.035,interactive:false}):null;
 function overlays(){
-  if(S.zip){zipG.addTo(map);map.getZoom()>=11.5?zipLab.addTo(map):zipLab.remove()}else{zipG.remove();zipLab.remove()}
+  if(S.zip){zipG.addTo(map);map.getZoom()>=12.5?zipLab.addTo(map):zipLab.remove()}else{zipG.remove();zipLab.remove()}
   if(redPoly){S.redLine?redPoly.addTo(map):redPoly.remove()}
 }
 map.on('zoomend',()=>{overlays();markerMode()});
@@ -207,7 +207,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const markers=new Map();
 const isAtt=h=>!/^det/.test(h.kind)&&h.kind!=='detcondo';
 function mLabel(h){return S.label==='price'&&h.priceN?usdShort(h.priceN):h.tier+' '+h.rank}
-function icon(h){const z=map.getZoom(),dot=z<11.5;
+function icon(h){const z=map.getZoom(),dot=z<12;
   const cls='mk'+(isAtt(h)?' att':'')+(h.tab==='H'?'':' out')+(h.L==='D'?' dim':'')+(h.stretch?' st':'')+(dot?' dot':'')+(S.sel===h.i?' sel':'');
   return L.divIcon({className:'',html:'<div class="'+cls+'" style="--c:'+tierVar(h.tier)+'">'+(h.fav?STAR:'')+esc(mLabel(h))+'</div>',iconSize:[0,0]})}
 H.forEach(h=>{if(h.lat==null)return;
@@ -216,7 +216,7 @@ H.forEach(h=>{if(h.lat==null)return;
   m.on('click',()=>{openHome(h.i,{from:'map'})});
   markers.set(h.i,m)});
 let lastDot=null;
-function markerMode(){const dot=map.getZoom()<11.5;if(dot===lastDot)return;lastDot=dot;markers.forEach((m,i)=>m.setIcon(icon(H[i])))}
+function markerMode(){const dot=map.getZoom()<12;if(dot===lastDot)return;lastDot=dot;markers.forEach((m,i)=>m.setIcon(icon(H[i])))}
 function hl(i,on){const m=markers.get(i);const el=m&&m.getElement()&&m.getElement().querySelector('.mk');if(el)el.classList.toggle('hov',on)}
 
 /* ---------- popovers ---------- */
