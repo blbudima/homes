@@ -1,0 +1,196 @@
+"""Build a home's report-and-visits page (today: 1255 Briarberry Ct) in the new design.
+
+    HH_OWNER_PASSWORD=... python3 tools/build_home.py briarberry <out-dir>
+
+Reads the page's full source from tools/pages/<name>.src.enc (locked with the owner password),
+then writes two UNLOCKED pages into <out-dir> (keep it outside the repo):
+  <name>.share.html - for friends: no family names, no insurer or agent names, no offer plan
+  <name>.owner.html - everything
+deploy.sh locks them as <name>.html (share password) and <name>-owner.html (owner password).
+
+What it changes on top of the source: the shared look and light/dark toggle, a new header with
+the home's key facts and sticky tabs, an Overview tab, sharp pan-and-zoom maps (no blur when
+zoomed), and live satellite tiles on the liquefaction map. To change the content itself, decrypt the
+source (node tools/private.js decrypt tools/pages/<name>.src.enc > /tmp/x.html), edit it, and
+encrypt it back (node tools/private.js encrypt /tmp/x.html tools/pages/<name>.src.enc)."""
+import json, os, re, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SRC = os.path.join(ROOT, "src")
+
+SVG = {
+    "map": '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+    "ext": '<path d="M14 4.5h5.5V10M19.5 4.5 11 13"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+    "nav": '<path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/>',
+    "home": '<path d="M4 10.5 12 4l8 6.5V20H4z"/>',
+    "doc": '<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/>',
+    "play": '<path d="M7 4.5v15l12-7.5z"/>',
+    "wave": '<path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/>',
+    "moon": '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    "shield": '<path d="M12 3.5 19 6v5.5c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6z"/>',
+    "ok": '<path d="M5 12.5 10 17l9-10"/>',
+    "warn": '<path d="M12 8v5M12 16.5v.5"/><path d="M10.3 4.3 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/>',
+}
+
+
+def svg(n):
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG[n] + "</svg>"
+
+
+HOMES = {
+    "briarberry": {
+        "addr": "1255 Briarberry Ct", "where": "San Jose 95131 · Berryessa, North-East San Jose",
+        "listing": "https://www.redfin.com/CA/San-Jose/1255-Briarberry-Ct-95131/home/1103706",
+        "lat": 37.378918, "lng": -121.8785429,
+        "status": ("Pending", "Offer accepted Dec 6 · closing Dec 31 · listed at $1,299,888"),
+        "facts": [("3", "Beds"), ("2", "Baths"), ("1,215", "Sq ft"), ("6,600", "Lot sq ft"), ("1985", "Built"), ("$0", "HOA")],
+        "tabs": [("overview", "Overview", "home"), ("report", "Inspection", "doc"), ("visit", "Dec 2 visit", "play"),
+                 ("dec3", "Dec 3 visit", "wave"), ("dec4", "Dec 4 night", "moon"), ("ins", "Insurance and ground", "shield")],
+        # map frame fit (svg = a * mercator + b), worked out from the liquefaction map's freeway lines
+        "lqfit": [101605.5866, -101128.7588, 216473.0566, 71448.5675],
+    }
+}
+
+
+def overview(h):
+    find = [
+        ("w", "warn", "Inspection: <span id=\"ovFlags\">several items</span> flagged",
+         "Mostly age and wear: two Federal Pacific electric panels, a 1984 furnace, a 2010 water heater and no AC. Budget about $25,000–45,000 for those.", "report"),
+        ("b", "warn", "Found on the Dec 2 walk-through",
+         "Mold under the kitchen sink, a dead garbage disposal, water damage under the hall-bath vanity and some rotted fascia. Roughly $2,000–5,500 to fix.", "visit"),
+        ("g", "ok", "BART noise: quieter than feared",
+         "On Dec 3, trains peaked at 46–48 dB in the primary bedroom, about as loud as a fan. At night on Dec 4 a train read 39–46 dB on the floor, for 10–15 seconds.", "dec3"),
+        ("g", "ok", "No vibration to feel, and Lundy Ave didn't stand out",
+         "The vibration app read 0.00 through every train and a cup of water stayed still. No car noise from Lundy Ave, about 162 ft away, stood out on a Friday evening.", "dec4"),
+        ("w", "warn", "Ground: moderate liquefaction risk",
+         "The house sits inside the state's liquefaction zone. Earthquake damage needs its own policy.", "ins"),
+        ("g", "ok", "Insurable, once the trampoline is gone",
+         "The quote covers fire, including wildfire. The panels and the old furnace don't block coverage.", "ins"),
+    ]
+    tl = [
+        ("done", "Jul 15, 2026", "Home inspection", "The seller's inspector photographs every room and system.", "report"),
+        ("done", "Jul 21", "Listed at $1,375,333", "Cut to $1,299,888 on Aug 26, then relisted Oct 7.", None),
+        ("done", "Dec 2", "Walk-through with family", "A room-by-room video with 29 chapters and a map of where we were.", "visit"),
+        ("done", "Dec 3", "BART noise and the sinks", "A sound meter in the bedroom while trains passed, and a look under both sinks.", "dec3"),
+        ("done", "Dec 4", "The night check", "Trains after dark, vibration, and Lundy Ave traffic.", "dec4"),
+        ("done", "Dec 6", "Insurance quote, and the offer accepted", "What the policy covers, and how shaky the ground is.", "ins"),
+        ("next", "Dec 31", "Closing", "Escrow is set to close.", None),
+    ]
+    cards = [("report", "doc", "Inspection report", "Every photo from the report, with what the inspector wrote. <span id=\"ovPhotos\"></span> photos."),
+             ("visit", "play", "Dec 2 visit", "The walk-through video, chapter by chapter, on a plan of the house."),
+             ("dec3", "wave", "Dec 3 visit", "BART noise measured inside, second by second."),
+             ("dec4", "moon", "Dec 4 night", "Night trains, vibration, Lundy Ave, and the national noise map."),
+             ("ins", "shield", "Insurance and ground", "What the policy covers and won't, and the liquefaction map.")]
+    x = ['<div id="tab-overview" class="tabp" role="tabpanel" aria-labelledby="tb-overview"><div class="ov"><div class="wrap">']
+    x.append('<p class="ov-lead">Everything we learned about this house before buying it: the inspection report, three visits '
+             '(one at night), a BART noise study, the insurance quote and the earthquake ground map. Start here, then open any section.</p>')
+    x.append('<div class="ov-grid"><div><h2>Findings at a glance</h2><ul class="ov-find">')
+    for cls, ic, t, d, go in find:
+        x.append('<li class="%s"><span class="dot">%s</span><div><b>%s</b><span>%s</span></div><a href="#%s" data-go="%s">Details</a></li>' % (cls, svg(ic), t, d, go, go))
+    x.append('</ul></div><div><h2>Timeline</h2><ol class="ov-tl">')
+    for cls, d, t, p, go in tl:
+        link = ' <a href="#%s" data-go="%s">Open</a>' % (go, go) if go else ""
+        x.append('<li class="%s"><time>%s</time><b>%s</b><p>%s%s</p></li>' % (cls, d, t, p, link))
+    x.append('</ol></div></div><div class="ov-cards">')
+    for go, ic, t, p in cards:
+        x.append('<a class="ov-card" href="#%s" data-go="%s"><span class="k">%s%s</span><p>%s</p><span class="go">Open</span></a>' % (go, go, svg(ic), t, p))
+    x.append('</div><p class="ov-note">Sound levels come from a phone sound-meter app, so treat them as rough. Costs are rough ranges, not quotes.</p></div></div></div>')
+    return "".join(x)
+
+
+def header(h, view):
+    gmap = "https://www.google.com/maps/dir/?api=1&destination=%s,%s" % (h["lat"], h["lng"])
+    top = ('<header class="hp-top"><div class="in"><a class="hp-back" href="./%s"><span class="mk">%s</span>'
+           '<span>Home Hunt<small>Back to the map</small></span></a><div class="hp-sp"></div>%s'
+           '<a class="hp-btn ghost" href="%s" target="_blank" rel="noopener">%s<span class="lbl">Directions</span></a>'
+           '<a class="hp-btn ghost" href="%s" target="_blank" rel="noopener">%s<span class="lbl">Listing</span></a>'
+           '<button type="button" class="hp-btn icon ghost" id="hpTheme"></button></div></header>') % (
+        "owner.html" if view == "owner" else "", svg("map"),
+        '<span class="hp-view lbl">Owner view</span>' if view == "owner" else "", gmap, svg("nav"), h["listing"], svg("ext"))
+    st = h["status"]
+    hero = ('<section class="hp-hero"><div class="wrap"><div><p class="hp-kicker">%s</p><h1>%s</h1>'
+            '<p class="hp-status"><span class="hp-pill">%s</span>%s</p></div><ul class="hp-facts">%s</ul></div></section>') % (
+        h["where"], h["addr"], st[0], st[1], "".join("<li><b>%s</b><span>%s</span></li>" % f for f in h["facts"]))
+    tabs = "".join('<button role="tab" id="tb-%s" aria-controls="tab-%s" aria-selected="%s" data-t="%s">%s%s</button>' % (
+        t, t, "true" if i == 0 else "false", t, svg(ic), lab) for i, (t, lab, ic) in enumerate(h["tabs"]))
+    nav = '<nav class="hp-nav" aria-label="Sections of this page"><div class="cb-tabs" role="tablist">%s</div></nav>' % tabs
+    return top + hero + nav
+
+
+def rep(t, old, new, n=1):
+    c = t.count(old)
+    if c != n:
+        raise SystemExit("build_home.py: expected %d of %r, found %d" % (n, old[:70], c))
+    return t.replace(old, new)
+
+
+def transform(t, name, view):
+    h = HOMES[name]
+    # fonts: the shared system stack, no web fonts
+    t = re.sub(r'<link rel="preconnect" href="https://fonts\.googleapis\.com">\s*', "", t)
+    t = re.sub(r'<link href="https://fonts\.googleapis\.com/css2\?[^"]*" rel="stylesheet">\s*', "", t)
+    for f in ("Archivo,Inter,system-ui,sans-serif", "Inter,system-ui,sans-serif", "Archivo,Inter,sans-serif", "Archivo,sans-serif", "Inter,sans-serif"):
+        t = t.replace(f, "var(--f)")
+    # theme before first paint, shared with the map
+    t = rep(t, "</head>", "<script>try{var m=localStorage.getItem('hh-theme');if(m==='light'||m==='dark')document.documentElement.setAttribute('data-theme',m)}catch(e){}</script>"
+            '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1114" media="(prefers-color-scheme: dark)"></head>')
+    t = re.sub(r"<title>[^<]*</title>", "<title>%s</title>" % h["addr"], t, count=1)
+    # header and tabs
+    i = t.find("<style>\n.cb-head")
+    j = t.find('<div id="tab-report"')
+    if i < 0 or j < i:
+        raise SystemExit("build_home.py: old header not found")
+    t = t[:i] + header(h, view) + overview(h) + t[j:]
+    t = rep(t, "if(!ids.includes(t))t='report'", "if(!ids.includes(t))t='overview'")
+    t = rep(t, "(location.hash||'#report')", "(location.hash||'#overview')")
+    # sharp pan and zoom: keep the layer as a live GPU layer only while it moves
+    t = rep(t, ".pz-layer{transform-origin:0 0;will-change:transform}", ".pz-layer{transform-origin:0 0}\n.pz-live .pz-layer{will-change:transform}")
+    t = rep(t, "function apply(){clamp();layer.style.transform=",
+            "function apply(){clamp();frame.classList.add('pz-live');clearTimeout(frame._pzT);frame._pzT=setTimeout(()=>frame.classList.remove('pz-live'),200);layer.style.transform=")
+    t = rep(t, "opt.onchange&&opt.onchange(s)}", "opt.onchange&&opt.onchange(s,tx,ty)}")
+    t = rep(t, "PZ(document.getElementById('lqMap'),document.getElementById('lqLayer'),{max:5});",
+            "window.LQFIT=%s;PZ(document.getElementById('lqMap'),document.getElementById('lqLayer'),{max:8,onchange:(s,x,y)=>window.lqTiles&&window.lqTiles(s,x,y)});" % json.dumps(h["lqfit"]))
+    # shared tokens and the shell's styles and script, after the page's own
+    base = open(os.path.join(SRC, "shared", "base.css"), encoding="utf-8").read()
+    tokens = base[:base.index("*,*::before")]
+    css = open(os.path.join(SRC, "home", "home.css"), encoding="utf-8").read()
+    js = open(os.path.join(SRC, "home", "home.js"), encoding="utf-8").read()
+    k = t.rfind("</body>")
+    t = t[:k] + "<style>" + tokens + css + "</style><script>" + js + "</script>" + t[k:]
+    return t
+
+
+def check(t, words):
+    plain = re.sub(r"data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+", "", t)
+    bad = [w for w in words if re.search(r"(?<![A-Za-z])" + re.escape(w) + r"(?![A-Za-z])", plain)]
+    if bad:
+        raise SystemExit("build_home.py: STOP, private text left in the share page: " + ", ".join(bad))
+
+
+def main():
+    if len(sys.argv) < 3:
+        raise SystemExit(__doc__)
+    name, out = sys.argv[1], sys.argv[2]
+    if not os.environ.get("HH_OWNER_PASSWORD"):
+        raise SystemExit("build_home.py: set HH_OWNER_PASSWORD")
+    run = lambda *a: subprocess.run(["node", os.path.join(HERE, "private.js"), "decrypt"] + list(a), capture_output=True)
+    r = run(os.path.join(HERE, "pages", name + ".src.enc"))
+    if r.returncode:
+        raise SystemExit("build_home.py: " + r.stderr.decode().strip())
+    src = r.stdout.decode("utf-8")
+    oc = json.loads(run(os.path.join(HERE, "owner.enc")).stdout)
+    os.makedirs(out, exist_ok=True)
+    owner = transform(src, name, "owner")
+    share = src
+    for pat, new in oc.get("pageEdits", {}).get(name, []) + [tuple(x) for x in oc.get("replace", [])]:
+        share = re.sub(pat, new, share, flags=re.S)
+    share = transform(share, name, "share")
+    check(share, oc.get("pageForbid", []))
+    open(os.path.join(out, name + ".owner.html"), "w", encoding="utf-8").write(owner)
+    open(os.path.join(out, name + ".share.html"), "w", encoding="utf-8").write(share)
+    print("build_home.py: wrote %s.share.html (%d KB) and %s.owner.html (%d KB)" % (name, len(share) // 1024, name, len(owner) // 1024), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

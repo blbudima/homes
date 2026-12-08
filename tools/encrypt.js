@@ -1,7 +1,8 @@
 // Locks the map page with a password (StatiCrypt), using our own lock screen.
 // Usage: node encrypt.js <in.html> <out.html> <salt-config.json>
 // Key: HH_PASSWORD (the password) or HH_KEY (the hashed key from the share link).
-// Optional: HH_TITLE, HH_BUTTON and HH_INSTR change the lock screen's text (used for extra pages).
+// Optional: HH_TITLE, HH_BUTTON and HH_INSTR change the lock screen's text (used for extra pages);
+// HH_REMEMBER gives the page its own saved-login slot (the owner pages use "hh_owner").
 // The salt must stay the same across deploys, or saved logins and share links stop working.
 const fs = require("fs");
 const path = require("path");
@@ -46,5 +47,15 @@ const { encodeWithHashedPassword, decode } = codec.init(cryptoEngine);
       staticryptSaltUniqueVariableName: salt,
     },
   }, outFile, path.join(__dirname, "lock.html"));
+  // HH_REMEMBER gives a page its own "remember me" slot, so the owner pages and the shared pages
+  // (same site, different passwords) don't overwrite each other's saved login.
+  if (process.env.HH_REMEMBER) {
+    const p = process.env.HH_REMEMBER.replace(/[^a-z0-9_]/gi, "");
+    let out = fs.readFileSync(outFile, "utf8");
+    const n = (out.match(/"staticrypt_(expiration|passphrase)"/g) || []).length;
+    if (n !== 2) throw new Error("remember keys not found in the lock screen");
+    out = out.replace('"staticrypt_expiration"', '"' + p + '_expiration"').replace('"staticrypt_passphrase"', '"' + p + '_passphrase"');
+    fs.writeFileSync(outFile, out);
+  }
   if (process.env.HH_SHARE) console.log("KEY=" + key);
 })().catch((e) => { console.error(e.message); process.exit(1); });

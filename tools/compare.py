@@ -294,5 +294,8 @@ def apply(t):
 if __name__ == "__main__":
     for p in sys.argv[1:]:
         s = open(p, encoding="utf-8").read()
+        if "window.HHCFG" in s:
+            print("compare.py: %s was built by build_map.py, which already includes How it compares; nothing to do" % p, file=sys.stderr)
+            continue
         open(p, "w", encoding="utf-8").write(apply(s))
         print("patched", p, file=sys.stderr)

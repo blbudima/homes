@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home Hunt Map</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1114" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Home Hunt">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>try{var t=localStorage.getItem('hh-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>/*LEAFLET_CSS*/</style>
+<style>/*BASE_CSS*/</style>
+<style>/*APP_CSS*/</style>
+</head>
+<body class="app">
+<header class="top">
+  <a class="brand" href="./" aria-label="Home Hunt Map, reset">
+    <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg></span>
+    <span class="t">Home Hunt<small id="asof"></small></span>
+  </a>
+  <div class="search" role="search">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <label class="sr" for="q">Search homes</label>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Address, street, city or ZIP">
+    <button type="button" class="clr" id="qclr" aria-label="Clear search" hidden><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="qnote" id="qnote" aria-live="polite" hidden></div>
+  </div>
+  <div class="sp"></div>
+  <div class="acts" id="acts"></div>
+</header>
+<div class="fbar" id="fbar" role="toolbar" aria-label="Filters"></div>
+<main class="split">
+  <div id="map" role="region" aria-label="Map of homes"></div>
+  <aside id="panel" aria-label="Homes"></aside>
+</main>
+<script>window.HHCFG=/*CFG*/;</script>
+<script>window.MAPDATA=/*DATA*/;</script>
+<script>/*LEAFLET_JS*/</script>
+<script>/*APP_JS*/</script>
+</body>
+</html>
