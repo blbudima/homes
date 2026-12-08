@@ -1,37 +1,50 @@
 # Home Hunt Map
 
-A private, password-protected map of homes we're looking at. The page is encrypted
-(StatiCrypt), so this repo only holds scrambled data.
+A private, password-protected map of the homes we looked at in the South Bay, with a page of notes for the house we bought.
+Every page is encrypted (StatiCrypt, AES-256), so this repo only holds scrambled data.
 
-- `index.html`: the locked map page (rebuilt after each sheet refresh)
-- `tools/`: builds the page from the map's satellite edition and locks it (`tools/deploy.sh`)
+## Pages
 
-## Report photo pages
+| Page | Who it's for | Password |
+| --- | --- | --- |
+| `index.html` | The map, share view: no personal money, no budget, no family names | share password |
+| `owner.html` | The map, owner view: adds the monthly cost at our down payment, the budget and stretch range, offers and names | owner password |
+| `briarberry.html` | 1255 Briarberry Ct: inspection report, visit videos, noise study, insurance and ground map (share view) | share password |
+| `briarberry-owner.html` | The same page with everything | owner password |
 
-- `briarberry-photos.html`: every photo from the 1255 Briarberry Ct inspection report and disclosure
-  packet, with the inspector's notes. Locked with the same password and salt as the map, so a device
-  that remembered the map password opens it straight away. The photos are embedded inside the
-  encrypted page; no unlocked images are ever stored in this repo.
-- The map links to these pages from its header ("Report photos") and from each matching home's
-  pop-up. The list lives in `GALLERIES` in `tools/mkweb.py`.
-- To lock a new photo page built outside the repo:
-  `HH_PASSWORD=... HH_TITLE='Home Hunt Photos' HH_BUTTON='Open the photos' node tools/encrypt.js <inner.html> <name>.html .staticrypt.json`
+The two passwords use separate "remember me" slots, so a phone can stay signed in to both.
+`briarberry-photos.html` and `briarberry-visit.html` are tiny redirects for old links.
 
-## Home pages (report and visit)
+## Updating (after each sheet refresh)
 
-- `briarberry.html`: one page for 1255 Briarberry Ct with two tabs: "Inspection report" (every report photo)
-  and "Dec 2 visit" (`#visit`: the chaptered highlight video, a site plan showing where you were, and notes).
-  Locked with the same password and salt as the map. The video lives in `media/briarberry-visit/part*.bin`,
-  encrypted with AES-GCM; the key is only inside the locked page, so the repo never holds a playable copy.
-- GitHub Pages gzips the `.bin` files, so the page reads the whole response before decrypting instead of
-  trusting Content-Length.
-- `briarberry-photos.html` and `briarberry-visit.html` are now tiny redirects to `briarberry.html`, so old links
-  still work.
-- The map's header button comes from `GALLERIES` in `tools/mkweb.py`; `tools/visits.py` adds the
-  "Visit video" links (to `briarberry.html#visit`) to the pop-up on every rebuild.
+```
+HH_PASSWORD=<share password> HH_OWNER_PASSWORD=<owner password> HH_SATELLITE_OUT=<where to save the satellite edition> \
+  tools/deploy.sh <Home-Hunt-Map-Satellite.html> "<sheet data as of>"
+```
 
-## How it compares (pop-ups)
+`deploy.sh` builds both map views with `tools/build_map.py`, rebuilds a home page only when its source or the design
+changed (`tools/build_home.py`), locks everything, checks nothing unlocked slipped through, and pushes to main.
+The input can be the old satellite edition or a page `build_map.py` made (both carry `MAPDATA`).
+`HH_SATELLITE_OUT` gets the owner page as one file to keep on a computer (it opens on satellite imagery).
 
-`tools/compare.py` runs inside `mkweb.py` on every deploy (and can patch other map pages: `python3 tools/compare.py page.html`). It adds a "How it compares" section to each home's pop-up: price per sq ft, price per sq ft of lot, living space, lot size and year built, each against same-type homes sold nearby, with the median, where the home falls, and a plain sentence. A switch picks the time band: 6 (default), 12, 18 or 24 months. Longer bands also show how prices moved (median price per sq ft in the last 6 months vs older sales).
+Keep the salt in `.staticrypt.json` as it is: changing it logs everyone out and breaks the share link.
 
-The sales come from `tools/sold-sales.json`: public Redfin sold-home data (ZIP, home group, price, sq ft, lot, year built, map point, sold date), with no addresses and nothing about the homes on the map. It's a rolling 24-month table. To refresh it (about monthly), download each ZIP's "sold in the last 3 months" CSV from Redfin into one folder and run `python3 tools/sold_update.py <folder>`: it adds the new sales and drops ones older than 24 months.
+## Where things live
+
+- `src/map/` the map app (HTML template, CSS, JS); `src/shared/base.css` the shared colors and type (light and dark);
+  `src/home/` the home page shell (header, tabs, overview, sharp zoom); `src/vendor/` Leaflet 1.9.4.
+- `tools/owner.enc` the owner-only settings, encrypted with the owner password (AES-256-GCM, PBKDF2 1,000,000 rounds):
+  down payment, budget, the names and phrases to hide in the share view, and words the share build must never contain.
+  The share build stops if any of them is left.
+- `tools/pages/<name>.src.enc` the full source of each home page, encrypted the same way. To change one:
+  `node tools/private.js decrypt tools/pages/briarberry.src.enc > /tmp/b.html`, edit, then
+  `node tools/private.js encrypt /tmp/b.html tools/pages/briarberry.src.enc` (both need `HH_OWNER_PASSWORD`).
+- `media/<name>/part*.bin` visit videos, encrypted with AES-GCM; the key is only inside the locked page.
+- `tools/sold-sales.json` public Redfin sold-home data (no addresses) behind "How it compares" and "Price vs similar sales".
+  Refresh about monthly with `python3 tools/sold_update.py <folder of Redfin CSVs>`.
+
+## How it compares
+
+Each home's details compare it with same-type homes sold nearby (6, 12, 18 or 24 months): price per sq ft, price per
+sq ft of lot, living space, lot size and year built, each with the median and where the home falls. "Price vs similar
+sales" uses only sales close to the home's size. The numbers are worked out at build time by `tools/compare.py`.
