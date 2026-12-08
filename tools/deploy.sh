@@ -47,7 +47,7 @@ cd "$repo"
 [ -n "${HH_NO_PUSH:-}" ] && { echo "built and locked; not committed (HH_NO_PUSH)"; exit 0; }
 git add -A
 git diff --cached --quiet && { echo "no changes"; exit 0; }
-git commit -q -m "Update map${when:+ (sheet data as of $when)}
+git commit -q -m "${HH_MSG:-Update map${when:+ (sheet data as of $when)}}
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01FY5VeVqKqszcQ6GzdnzLb9"

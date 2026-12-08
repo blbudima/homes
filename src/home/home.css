@@ -116,3 +116,13 @@ section.sec,[id^="s-"]{scroll-margin-top:calc(var(--hp-stick) + 64px)}
   .ov-find a{grid-column:2}
 }
 @media (prefers-reduced-motion:reduce){.lq-tiles img,.ov-card{transition:none}}
+
+/* inspection tab: keep the cover photo and its numbers in view while the flagged list scrolls past */
+@media (min-width:861px){
+  #tab-report .first>div:first-child{position:sticky;top:calc(var(--hp-stick) + env(safe-area-inset-top,0px) + 16px);align-self:start}
+}
+@media (min-width:861px){
+  #tab-report .flag{padding:6px 0;gap:10px;grid-template-columns:40px minmax(0,1fr)}
+  #tab-report .flag img,#tab-report .flag .noimg{width:40px;height:40px}
+  #tab-report .flag .fs{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+}
