@@ -30,6 +30,7 @@ SVG = {
     "moon": '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
     "shield": '<path d="M12 3.5 19 6v5.5c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6z"/>',
     "ok": '<path d="M5 12.5 10 17l9-10"/>',
+    "tag": '<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1L21 11.9a1.4 1.4 0 0 1 0 2L13.9 21a1.4 1.4 0 0 1-2 0z"/><circle cx="8.2" cy="8.2" r="1.6"/>',
     "warn": '<path d="M12 8v5M12 16.5v.5"/><path d="M10.3 4.3 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/>',
 }
 
@@ -43,10 +44,11 @@ HOMES = {
         "addr": "1255 Briarberry Ct", "where": "San Jose 95131 · Berryessa, North-East San Jose",
         "listing": "https://www.redfin.com/CA/San-Jose/1255-Briarberry-Ct-95131/home/1103706",
         "lat": 37.378918, "lng": -121.8785429,
-        "status": ("Under contract", "Offer accepted Dec 6 · appraisal Dec 9 · closing Dec 31 · listed at $1,299,888"),
-        "facts": [("3", "Beds"), ("2", "Baths"), ("1,215", "Sq ft"), ("6,600", "Lot sq ft"), ("1985", "Built"), ("$0", "HOA")],
+        "status": ("Under contract", "Offer accepted Dec 6 · appraised at the contract price, as is (Dec 16) · closing Dec 31 · listed at $1,299,888"),
+        "facts": [("3", "Beds"), ("2", "Baths"), ("1,310", "Sq ft, measured"), ("6,600", "Lot sq ft"), ("1985", "Built"), ("$0", "HOA")],
         "tabs": [("overview", "Overview", "home"), ("report", "Inspection", "doc"), ("visit", "Dec 2 visit", "play"),
-                 ("dec3", "Dec 3 visit", "wave"), ("dec4", "Dec 4 night", "moon"), ("ins", "Insurance and ground", "shield")],
+                 ("dec3", "Dec 3 visit", "wave"), ("dec4", "Dec 4 night", "moon"), ("ins", "Insurance and ground", "shield"),
+                 ("appraisal", "Appraisal", "tag")],
         # map frame fit (svg = a * mercator + b), worked out from the liquefaction map's freeway lines
         "lqfit": [101605.5866, -101128.7588, 216473.0566, 71448.5675],
     }
@@ -65,8 +67,10 @@ def overview(h):
          "The vibration app read 0.00 through every train and a cup of water stayed still. No car noise from Lundy Ave, about 162 ft away, stood out on a Friday evening.", "dec4"),
         ("w", "warn", "Ground: moderate liquefaction risk",
          "The house sits inside the state's liquefaction zone. Earthquake damage needs its own policy.", "ins"),
-        ("g", "ok", "Insurable, once the trampoline is gone",
-         "The quote covers fire, including wildfire. The panels and the old furnace don't block coverage.", "ins"),
+        ("g", "ok", "Insured from closing day",
+         "The policy was bound Dec 13 after the trampoline came out. It covers fire, including wildfire; the panels and the old furnace didn't block it.", "ins"),
+        ("g", "ok", "Appraised at the contract price, as is",
+         "No repairs required. Measured 1,310 sq ft (records say 1,215) and graded Q4 / C3. The rail line cost about $20,000 against quiet-street sales.", "appraisal"),
     ]
     tl = [
         ("done", "Jul 15, 2026", "Home inspection", "The seller's inspector photographs every room and system.", "report"),
@@ -77,19 +81,20 @@ def overview(h):
         ("done", "Dec 6", "Insurance quote, and the offer accepted", "What the policy covers, and how shaky the ground is.", "ins"),
         ("done", "Dec 7", "Deposit in escrow, loan rate locked", "The good-faith deposit reached escrow and the loan's interest rate was locked.", None),
         ("done", "Dec 8", "Loan papers signed, appraisal ordered", "The lender's disclosures were signed and the appraisal was paid for and scheduled.", None),
-        ("next", "Dec 9", "Appraisal visit", "An independent appraiser checks the house's value for the lender.", None),
-        ("next", "Dec 16", "Appraisal report due", "A copy comes to us at least three business days before closing.", None),
-        ("next", "Mid-Dec", "Trampoline out, insurance final", "The seller removes the backyard trampoline; then the insurance policy can be finalized.", "ins"),
+        ("done", "Dec 9", "Appraisal visit", "An independent appraiser measured and photographed the house for the lender.", "appraisal"),
+        ("done", "Dec 10–13", "Trampoline out, insurance bound", "The seller removed the backyard trampoline; the policy was bound on Dec 13.", "ins"),
+        ("done", "Dec 16", "Appraisal report", "Value at the contract price, as is. Sketch, grades, comps and market charts are on the Appraisal tab.", "appraisal"),
         ("next", "Dec 31", "Closing", "Escrow is set to close.", None),
     ]
     cards = [("report", "doc", "Inspection report", "Every photo from the report, with what the inspector wrote. <span id=\"ovPhotos\"></span> photos."),
              ("visit", "play", "Dec 2 visit", "The walk-through video, chapter by chapter, on a plan of the house."),
              ("dec3", "wave", "Dec 3 visit", "BART noise measured inside, second by second."),
              ("dec4", "moon", "Dec 4 night", "Night trains, vibration, Lundy Ave, and the national noise map."),
-             ("ins", "shield", "Insurance and ground", "What the policy covers and won't, and the liquefaction map.")]
+             ("ins", "shield", "Insurance and ground", "What the policy covers and won't, and the liquefaction map."),
+             ("appraisal", "tag", "Appraisal", "The value, the measured floor plan, the four comps, the market charts and every photo from the report.")]
     x = ['<div id="tab-overview" class="tabp" role="tabpanel" aria-labelledby="tb-overview"><div class="ov"><div class="wrap">']
     x.append('<p class="ov-lead">Everything we learned about this house before buying it: the inspection report, three visits '
-             '(one at night), a BART noise study, the insurance quote and the earthquake ground map. Start here, then open any section.</p>')
+             '(one at night), a BART noise study, the insurance, the earthquake ground map and the lender\'s appraisal. Start here, then open any section.</p>')
     x.append('<div class="ov-grid"><div><h2>Findings at a glance</h2><ul class="ov-find">')
     for cls, ic, t, d, go in find:
         x.append('<li class="%s"><span class="dot">%s</span><div><b>%s</b><span>%s</span></div><a href="#%s" data-go="%s">Details</a></li>' % (cls, svg(ic), t, d, go, go))
