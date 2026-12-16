@@ -31,6 +31,10 @@ SVG = {
     "shield": '<path d="M12 3.5 19 6v5.5c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6z"/>',
     "ok": '<path d="M5 12.5 10 17l9-10"/>',
     "tag": '<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1L21 11.9a1.4 1.4 0 0 1 0 2L13.9 21a1.4 1.4 0 0 1-2 0z"/><circle cx="8.2" cy="8.2" r="1.6"/>',
+    "key": '<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M17 6l2.5 2.5M14.5 8.5 16.5 10.5"/>',
+    "wrench": '<path d="M14.7 6.3a4 4 0 0 0-5.3 5.3L3.5 17.5a2.1 2.1 0 0 0 3 3l5.9-5.9a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.6-.4-.4-2.6z"/>',
+    "fence": '<path d="M5 21V7l2-3 2 3v14M15 21V7l2-3 2 3v14M3 10h18M3 16h18"/>',
+    "pin": '<path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     "warn": '<path d="M12 8v5M12 16.5v.5"/><path d="M10.3 4.3 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/>',
 }
 
@@ -48,14 +52,15 @@ HOMES = {
         "facts": [("3", "Beds"), ("2", "Baths"), ("1,310", "Sq ft, measured"), ("6,600", "Lot sq ft"), ("1985", "Built"), ("$0", "HOA")],
         "tabs": [("overview", "Overview", "home"), ("report", "Inspection", "doc"), ("visit", "Dec 2 visit", "play"),
                  ("dec3", "Dec 3 visit", "wave"), ("dec4", "Dec 4 night", "moon"), ("ins", "Insurance and ground", "shield"),
-                 ("appraisal", "Appraisal", "tag")],
+                 ("appraisal", "Appraisal", "tag"), ("fixit", "Fix-it plan", "wrench"), ("lot", "Lot and history", "fence"),
+                 ("area", "Neighborhood", "pin"), ("closing", "Closing", "key", "own")],
         # map frame fit (svg = a * mercator + b), worked out from the liquefaction map's freeway lines
         "lqfit": [101605.5866, -101128.7588, 216473.0566, 71448.5675],
     }
 }
 
 
-def overview(h):
+def overview(h, view="owner"):
     find = [
         ("w", "warn", "Inspection: <span id=\"ovFlags\">several items</span> flagged",
          "Mostly age and wear: two Federal Pacific electric panels, a 1984 furnace, a 2010 water heater and no AC. Budget about $25,000–45,000 for those.", "report"),
@@ -84,17 +89,26 @@ def overview(h):
         ("done", "Dec 9", "Appraisal visit", "An independent appraiser measured and photographed the house for the lender.", "appraisal"),
         ("done", "Dec 10–13", "Trampoline out, insurance bound", "The seller removed the backyard trampoline; the policy was bound on Dec 13.", "ins"),
         ("done", "Dec 16", "Appraisal report", "Value at the contract price, as is. Sketch, grades, comps and market charts are on the Appraisal tab.", "appraisal"),
-        ("next", "Dec 31", "Closing", "Escrow is set to close.", None),
+        ("next", "About Dec 23–24", "Closing Disclosure", "The final loan numbers, at least three business days before signing.", None),
+        ("next", "Dec 26–30", "Signing and final walkthrough", "Loan papers signed with escrow; one last look at the house.", None),
+        ("next", "Dec 31", "Closing", "Escrow is set to close; keys when the deed records.", "closing"),
     ]
     cards = [("report", "doc", "Inspection report", "Every photo from the report, with what the inspector wrote. <span id=\"ovPhotos\"></span> photos."),
              ("visit", "play", "Dec 2 visit", "The walk-through video, chapter by chapter, on a plan of the house."),
              ("dec3", "wave", "Dec 3 visit", "BART noise measured inside, second by second."),
              ("dec4", "moon", "Dec 4 night", "Night trains, vibration, Lundy Ave, and the national noise map."),
              ("ins", "shield", "Insurance and ground", "What the policy covers and won't, and the liquefaction map."),
-             ("appraisal", "tag", "Appraisal", "The value, the measured floor plan, the four comps, the market charts and every photo from the report.")]
+             ("appraisal", "tag", "Appraisal", "The value, the measured floor plan, the four comps, the market charts and every photo from the report."),
+             ("fixit", "wrench", "Fix-it plan", "What to fix first, in what order, and roughly what it costs."),
+             ("lot", "fence", "Lot and history", "The zero-lot wall, the yard and fruit trees, 41 years of sales and permits, and why it sat 138 days."),
+             ("area", "pin", "Neighborhood", "The three schools, everyday drive times, the commute to Palo Alto and the street."),
+             ("closing", "key", "Closing", "Dates to keys, cash to close, the loan, a move-in checklist and who to call.")]
+    if view != "owner":
+        cards = [c for c in cards if c[0] != "closing"]
+        tl = [(c, d, tt, p, None if go == "closing" else go) for c, d, tt, p, go in tl]
     x = ['<div id="tab-overview" class="tabp" role="tabpanel" aria-labelledby="tb-overview"><div class="ov"><div class="wrap">']
     x.append('<p class="ov-lead">Everything we learned about this house before buying it: the inspection report, three visits '
-             '(one at night), a BART noise study, the insurance, the earthquake ground map and the lender\'s appraisal. Start here, then open any section.</p>')
+             '(one at night), a BART noise study, the insurance, the earthquake ground map, the lender\'s appraisal, a fix-it plan and the neighborhood. Start here, then open any section.</p>')
     x.append('<div class="ov-grid"><div><h2>Findings at a glance</h2><ul class="ov-find">')
     for cls, ic, t, d, go in find:
         x.append('<li class="%s"><span class="dot">%s</span><div><b>%s</b><span>%s</span></div><a href="#%s" data-go="%s">Details</a></li>' % (cls, svg(ic), t, d, go, go))
@@ -123,7 +137,7 @@ def header(h, view):
             '<p class="hp-status"><span class="hp-pill">%s</span>%s</p></div><ul class="hp-facts">%s</ul></div></section>') % (
         h["where"], h["addr"], st[0], st[1], "".join("<li><b>%s</b><span>%s</span></li>" % f for f in h["facts"]))
     tabs = "".join('<button role="tab" id="tb-%s" aria-controls="tab-%s" aria-selected="%s" data-t="%s">%s%s</button>' % (
-        t, t, "true" if i == 0 else "false", t, svg(ic), lab) for i, (t, lab, ic) in enumerate(h["tabs"]))
+        tb[0], tb[0], "true" if i == 0 else "false", tb[0], svg(tb[2]), tb[1]) for i, tb in enumerate(h["tabs"]) if view == "owner" or len(tb) < 4)
     nav = '<nav class="hp-nav" aria-label="Sections of this page"><div class="cb-tabs" role="tablist">%s</div></nav>' % tabs
     return top + hero + nav
 
@@ -151,7 +165,7 @@ def transform(t, name, view):
     j = t.find('<div id="tab-report"')
     if i < 0 or j < i:
         raise SystemExit("build_home.py: old header not found")
-    t = t[:i] + header(h, view) + overview(h) + t[j:]
+    t = t[:i] + header(h, view) + overview(h, view) + t[j:]
     t = rep(t, "if(!ids.includes(t))t='report'", "if(!ids.includes(t))t='overview'")
     t = rep(t, "(location.hash||'#report')", "(location.hash||'#overview')")
     # sharp pan and zoom: keep the layer as a live GPU layer only while it moves
