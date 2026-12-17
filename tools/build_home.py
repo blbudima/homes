@@ -145,7 +145,9 @@ def header(h, view):
         "".join("<li><b>%s</b><span>%s</span></li>" % f for f in h["facts"]), photo)
     tabs = "".join('<button role="tab" id="tb-%s" aria-controls="tab-%s" aria-selected="%s" data-t="%s">%s%s</button>' % (
         tb[0], tb[0], "true" if i == 0 else "false", tb[0], svg(tb[2]), tb[1]) for i, tb in enumerate(h["tabs"]) if view == "owner" or len(tb) < 4)
-    nav = '<nav class="hp-nav" aria-label="Sections of this page"><div class="cb-tabs" role="tablist">%s</div></nav>' % tabs
+    arr = lambda d, lab, path: '<button type="button" class="hp-tarr %s" aria-label="%s" tabindex="-1" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg></button>' % (d, lab, path)
+    nav = ('<nav class="hp-nav" aria-label="Sections of this page"><div class="hp-tabsw">%s<div class="cb-tabs" role="tablist">%s</div>%s</div></nav>'
+           % (arr("l", "Show earlier sections", "M15 5l-7 7 7 7"), tabs, arr("r", "Show more sections", "M9 5l7 7-7 7")))
     return top + hero + nav
 
 

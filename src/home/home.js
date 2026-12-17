@@ -22,7 +22,12 @@ if(document.readyState==='complete')counts();else addEventListener('load',()=>se
 
 /* tab strip: fade the edge that has more tabs past it, and keep the open tab in view */
 const strip=$('.hp-nav .cb-tabs');
-if(strip){const edge=()=>{const m=strip.scrollWidth-strip.clientWidth;strip.classList.toggle('more-l',strip.scrollLeft>4);strip.classList.toggle('more-r',m-strip.scrollLeft>4)};
+if(strip){const aL=$('.hp-tarr.l'),aR=$('.hp-tarr.r');
+  const edge=()=>{const m=strip.scrollWidth-strip.clientWidth,l=strip.scrollLeft>4,r=m-strip.scrollLeft>4;strip.classList.toggle('more-l',l);strip.classList.toggle('more-r',r);if(aL)aL.hidden=!l;if(aR)aR.hidden=!r};
+  const page=d=>strip.scrollBy({left:d*Math.max(160,strip.clientWidth*.6),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  if(aL)aL.addEventListener('click',()=>page(-1));if(aR)aR.addEventListener('click',()=>page(1));
+  // a plain mouse wheel scrolls the strip sideways
+  strip.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&strip.scrollWidth>strip.clientWidth){strip.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
   strip.addEventListener('scroll',edge,{passive:true});addEventListener('resize',edge);edge();
   const show=()=>{const b=strip.querySelector('[aria-selected="true"]');if(b){const r=b.getBoundingClientRect().left-strip.getBoundingClientRect().left+strip.scrollLeft;if(r<strip.scrollLeft||r+b.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollTo({left:r-40,behavior:'smooth'})}edge()};
   strip.addEventListener('click',()=>setTimeout(show,30));addEventListener('hashchange',()=>setTimeout(show,30));setTimeout(show,300)}

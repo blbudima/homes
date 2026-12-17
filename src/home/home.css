@@ -47,6 +47,12 @@ h1,h2,h3{font-family:var(--fd);font-weight:600;letter-spacing:-.012em}
 
 /* sticky tabs (keeps the page's own .cb-tabs behaviour) */
 .hp-nav{position:sticky;top:calc(var(--hp-bar) + env(safe-area-inset-top,0px));z-index:35;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hp-tabsw{position:relative;max-width:1240px;margin:0 auto}
+.hp-tarr{position:absolute;top:50%;z-index:2;width:36px;height:36px;margin-top:-18px;border-radius:50%;border:1px solid var(--line2);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--sh2);padding:0}
+.hp-tarr:hover{background:var(--bg2)}
+.hp-tarr.l{left:-6px}.hp-tarr.r{right:-6px}
+.hp-tarr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hp-tarr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hp-nav .cb-tabs{max-width:1240px;margin:0 auto;display:flex;gap:4px;border:0;overflow-x:auto;scrollbar-width:none;height:var(--hp-tabs);align-items:stretch}
 .hp-nav .cb-tabs::-webkit-scrollbar{display:none}
 .hp-nav .cb-tabs.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
