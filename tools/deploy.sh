@@ -47,7 +47,9 @@ cd "$repo"
 [ -n "${HH_NO_PUSH:-}" ] && { echo "built and locked; not committed (HH_NO_PUSH)"; exit 0; }
 git add -A
 git diff --cached --quiet && { echo "no changes"; exit 0; }
-git commit -q -m "${HH_MSG:-Update map${when:+ (sheet data as of $when)}}
+# commits go under the repo owner's GitHub account (his no-reply address), so they count on his profile
+git -c user.name="${HH_GIT_NAME:-Benson Budiman}" -c user.email="${HH_GIT_EMAIL:-35363246+blbudima@users.noreply.github.com}" \
+  commit -q -m "${HH_MSG:-Update map${when:+ (sheet data as of $when)}}
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01FY5VeVqKqszcQ6GzdnzLb9"
