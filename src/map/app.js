@@ -209,10 +209,10 @@ const isAtt=h=>!/^det/.test(h.kind)&&h.kind!=='detcondo';
 function mLabel(h){return S.label==='price'&&h.priceN?usdShort(h.priceN):h.tier+' '+h.rank}
 function icon(h){const z=map.getZoom(),dot=z<12;
   const cls='mk'+(isAtt(h)?' att':'')+(h.tab==='H'?'':' out')+(h.L==='D'?' dim':'')+(h.stretch?' st':'')+(dot?' dot':'')+(S.sel===h.i?' sel':'');
-  return L.divIcon({className:'',html:'<div class="'+cls+'" style="--c:'+tierVar(h.tier)+'">'+(h.fav?STAR:'')+esc(mLabel(h))+'</div>',iconSize:[0,0]})}
+  return L.divIcon({className:'',html:'<div class="'+cls+'" style="--c:'+tierVar(h.tier)+';--d:'+((h.i*37)%600)+'ms">'+(h.fav?STAR:'')+esc(mLabel(h))+'</div>',iconSize:[0,0]})}
 H.forEach(h=>{if(h.lat==null)return;
   const m=L.marker([h.lat,h.lng],{icon:icon(h),keyboard:true,title:short(h.a)+', '+h.tier+' #'+h.rank,riseOnHover:true,zIndexOffset:(h.L==='D'?-500:0)+(h.tab==='H'?200:0)+(h.fav?300:0)-h.rank});
-  m.bindTooltip(()=>'<b>'+esc(h.price)+'</b>'+esc(street(h.a))+'<br><span style="color:var(--muted)">'+esc(h.tier)+' #'+h.rank+' · '+esc(TABS[h.tab])+'</span>',{className:'tt',direction:'top',offset:[0,-12],opacity:1});
+  m.bindTooltip(()=>'<b>'+esc(h.price)+'</b>'+esc(street(h.a))+'<br><span style="color:var(--muted)">'+esc(h.tier)+' #'+h.rank+', '+esc(TABS[h.tab])+' tab</span>',{className:'tt',direction:'top',offset:[0,-12],opacity:1});
   m.on('click',()=>{openHome(h.i,{from:'map'})});
   markers.set(h.i,m)});
 let lastDot=null;
@@ -391,8 +391,8 @@ function renderHome(h){$('.split').classList.remove('wide');setTimeout(()=>map.i
   const c=h.comp;
   let x=backBar(street(h.a))+'<div class="pscroll"><article class="dt" aria-labelledby="dt-h">';
   x+='<div class="meta">'+tierBadge(h.tier)+'<span><b style="color:var(--ink)">#'+pad2(h.rank)+'</b> on the '+esc(TABS[h.tab])+' tab</span>'+(h.fav?'<span class="badge" style="color:var(--star)">'+STAR.replace('<svg','<svg style="width:12px;height:12px;fill:currentColor"')+'Shortlist</span>':'')+(h.pending?'<span class="badge warn">Pending</span>':'')+(h.isNew?'<span class="badge acc">New</span>':'')+(h.stretch?'<span class="badge warn">Stretch: '+usd(h.priceN-OC.budget)+' over budget</span>':'')+'</div>';
-  x+='<h2 id="dt-h">'+(h.link?'<a href="'+esc(h.link)+'" target="_blank" rel="noopener">'+esc(street(h.a))+'</a>':esc(street(h.a)))+'</h2><div class="loc">'+esc(cityOf(h.a))+' '+esc(zipOf(h.a))+(h.area?' · '+esc(String(h.area).replace(/\s*\(#.*$/,'').replace(/,\s*\d{5}$/,'')):'')+'</div>';
-  x+='<div class="price"><b>'+esc(h.price)+'</b><span class="dim">'+(h.ppsfN?usd(h.ppsfN)+'/sq ft':'')+(h.hoaN?' · HOA '+usd(h.hoaN)+'/mo':' · No HOA')+'</span></div>';
+  x+='<h2 id="dt-h">'+(h.link?'<a href="'+esc(h.link)+'" target="_blank" rel="noopener">'+esc(street(h.a))+'</a>':esc(street(h.a)))+'</h2><div class="loc">'+esc(cityOf(h.a))+' '+esc(zipOf(h.a))+(h.area?', '+esc(String(h.area).replace(/\s*\(#.*$/,'').replace(/,\s*\d{5}$/,'')):'')+'</div>';
+  x+='<div class="price"><b>'+esc(h.price)+'</b>'+(h.ppsfN?'<span class="dim">'+usd(h.ppsfN)+'/sq ft</span>':'')+'<span class="dim">'+(h.hoaN?'HOA '+usd(h.hoaN)+'/mo':'No HOA')+'</span></div>';
   x+='<div class="facts">'+[[h.beds,'Beds'],[h.baths,'Baths'],[h.sqN?h.sqN.toLocaleString('en-US'):'–','Sq ft'],[h.lotN&&h.lotN>300?h.lotN.toLocaleString('en-US'):'–','Lot sq ft'],[h.yb||'–','Built'],[(h.st||'').replace(/\s*stor(y|ies).*/i,'')||'–','Stories']].map(([v,l])=>'<div><b>'+esc(v)+'</b><span>'+l+'</span></div>').join('')+'</div>';
   x+='<div class="acts2">'+(h.lat!=null?'<a class="btn pri" href="'+esc(gUrl(h))+'" target="_blank" rel="noopener">'+ic('nav')+'Directions</a><button type="button" class="btn" data-drive="'+h.i+'">'+ic('car')+'Drive time</button>':'')+
     (h.page?'<a class="btn" href="'+esc(h.page.href)+'">'+ic('play')+esc(h.page.label||'Visit page')+'</a>':'')+
@@ -415,7 +415,7 @@ function renderHome(h){$('.split').classList.remove('wide');setTimeout(()=>map.i
   // details
   x+='<section><h3>Home details</h3><dl class="kv">'+[['Home type',KL[h.kind]],['Shared walls',h.nb==='0'?'None (detached)':(NBT[h.nb]||'')+(h.walls?'':''),h.nb!=='0'?h.walls:''],['Stories',h.st],['Last updated',h.reno],['On the market',h.dom],['Price per sq ft',h.ppsf,h.ppsfz?String(h.ppsfz).replace(/ZIP (\d{5}) median (\$[\d,]+)/,'the $2 median for all home types in ZIP $1'):'']].filter(r=>r[1]).map(([k,v,s])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+(s?'<small>'+esc(s)+'</small>':'')+'</dd>').join('')+'</dl></section>';
   // schools
-  if(h.sch&&h.sch.length)x+='<section><h3>Schools</h3><ul class="sch">'+h.sch.map(s=>{const ok=s.s>=s.bar;return '<li><div><div class="nm">'+esc(s.n)+'</div><div class="lv">'+esc(LV[s.lv]||s.lv)+' · needs '+s.bar+'</div></div><div class="sc"><span class="meter" aria-hidden="true"><i style="width:'+Math.max(2,Math.min(100,s.s))+'%;background:var(--'+(ok?'good':'bad')+')"></i><s style="left:'+s.bar+'%"></s></span><b class="'+(ok?'good':'bad')+'">'+s.s+'</b><span class="dim">/100</span></div></li>'}).join('')+'</ul><p class="dim" style="font-size:12.5px;margin-top:8px">School Score out of 100, blended from GreatSchools, Niche, U.S. News, SchoolDigger and the California School Dashboard. The tick is the score each school needs.</p></section>';
+  if(h.sch&&h.sch.length)x+='<section><h3>Schools</h3><ul class="sch">'+h.sch.map(s=>{const ok=s.s>=s.bar;return '<li><div><div class="nm">'+esc(s.n)+'</div><div class="lv">'+esc(LV[s.lv]||s.lv)+', needs '+s.bar+'</div></div><div class="sc"><span class="meter" aria-hidden="true"><i style="width:'+Math.max(2,Math.min(100,s.s))+'%;background:var(--'+(ok?'good':'bad')+')"></i><s style="left:'+s.bar+'%"></s></span><b class="'+(ok?'good':'bad')+'">'+s.s+'</b><span class="dim">/100</span></div></li>'}).join('')+'</ul><p class="dim" style="font-size:12.5px;margin-top:8px">School Score out of 100, blended from GreatSchools, Niche, U.S. News, SchoolDigger and the California School Dashboard. The tick is the score each school needs.</p></section>';
   if(h.hist&&h.hist.length)x+='<section><h3>Price history</h3><ol class="hist">'+histSorted(h.hist).map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol></section>';
   x+='<section><h3>Location</h3><dl class="kv">'+[['Area',h.area],['Preferred area',REDTXT[h.red]],['ZIP code',zipOf(h.a)]].filter(r=>r[1]).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></section>';
   x+='</article></div>';
@@ -448,7 +448,7 @@ function cmpHtml(h){const C=h.cmp,B=C&&C.b||{},keys=Object.keys(B).sort((a,b)=>a
   const seg=keys.length>1?'<div class="seg" role="group" aria-label="Sales from the last" style="margin:14px 0 10px">'+keys.map(x=>'<button type="button" data-cmpb="'+x+'" aria-pressed="'+(x===k)+'">'+x+' months</button>').join('')+'</div>':'<div style="height:12px"></div>';
   const rows=c.r.map(([kk,v,m,p,n])=>{const K=CMPK[kk];if(!K||p==null)return '';const mid=p>=40&&p<=60,up=p>60,share=up?p:100-p,fav=mid?0:(up?1:-1)*K.g,col=fav>0?'var(--good)':fav<0?'var(--bad)':'var(--ink)';
     const s=mid?'About in the middle.':(up?K.hi:K.lo)+(share>=100?' <b>all</b> of them.':' <b>'+share+'%</b> of them.');
-    return '<li style="--c:'+col+'"><span class="k">'+esc(K.t)+'</span><span class="v">'+esc(K.f(v))+' <small>· median '+esc(K.f(m))+'</small></span><span class="bar" role="img" aria-label="'+esc(K.t)+': '+p+'th percentile"><span class="dot" style="left:'+Math.max(2,Math.min(98,p))+'%"></span></span><span class="s">'+s+(n<c.n?' ('+n+' sales had this figure.)':'')+'</span></li>'}).join('');
+    return '<li style="--c:'+col+'"><span class="k">'+esc(K.t)+'</span><span class="v">'+esc(K.f(v))+' <small>median '+esc(K.f(m))+'</small></span><span class="bar" role="img" aria-label="'+esc(K.t)+': '+p+'th percentile"><span class="dot" style="left:'+Math.max(2,Math.min(98,p))+'%"></span></span><span class="s">'+s+(n<c.n?' ('+n+' sales had this figure.)':'')+'</span></li>'}).join('');
   const tr=c.tr?'<p class="cmptr">Prices moved: the median was <b>'+usd(c.tr[0])+'/sq ft</b> in the last 6 months and <b>'+usd(c.tr[1])+'/sq ft</b> for older sales in this group.</p>':'';
   return top+seg+'<p class="cmpsub">How it stacks up against all '+c.n+' '+esc(c.g)+' sold '+esc(c.w)+' in '+(k==='6'?'the last 6 months':'the last '+k+' months')+(C.asof?' (to '+esc(C.asof)+')':'')+(c.n<12?'. A small group, so treat it as rough':'')+'. Left is lowest; the tick is the median.</p>'+tr+'<ul class="cmp">'+rows+'</ul>'}
 
@@ -571,3 +571,4 @@ if(isPhone())sheetTo('peek');
 function fromHash(){const m=location.hash.match(/home=([\w-]+)/);if(!m)return;const h=H.find(x=>x.sl===m[1]);if(h){if(!passes(h))markers.get(h.i)&&markers.get(h.i).addTo(map);openHome(h.i,{from:'hash'})}}
 fromHash();addEventListener('hashchange',fromHash);
 })();
+setTimeout(()=>document.body.classList.remove('intro'),1800);

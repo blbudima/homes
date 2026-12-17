@@ -35,7 +35,7 @@ lock "$tmp/owner.html" "$repo/owner.html" owner "Home Hunt Map" "Open the map"
 # home pages: rebuilt only when their source or the design changed (each one is several MB)
 for enc in "$here"/pages/*.src.enc; do
   name="$(basename "$enc" .src.enc)"
-  stamp="$(cat "$enc" "$here/build_home.py" "$repo/src/home/home.css" "$repo/src/home/home.js" "$repo/src/shared/base.css" "$here/owner.enc" | sha256sum | cut -c1-16)"
+  stamp="$(cat "$enc" "$here/build_home.py" "$repo/src/home/home.css" "$repo/src/home/home.js" "$repo/src/shared/base.css" "$repo/src/shared/fonts.css" "$here/owner.enc" | sha256sum | cut -c1-16)"
   if [ -f "$repo/$name.html" ] && [ "$(cat "$here/pages/$name.stamp" 2>/dev/null)" = "$stamp" ]; then continue; fi
   python3 "$here/build_home.py" "$name" "$tmp"
   lock "$tmp/$name.share.html" "$repo/$name.html" share "Home Hunt" "Open the page" "Our notes on this house. Type the password to open it."

@@ -20,6 +20,49 @@ function counts(){const f=document.querySelectorAll('#flags .flag').length,p=($(
   const a=$('#ovFlags');if(a&&f)a.textContent=f+' items';const b=$('#ovPhotos');if(b&&p)b.textContent=p}
 if(document.readyState==='complete')counts();else addEventListener('load',()=>setTimeout(counts,50));
 
+/* tab strip: fade the edge that has more tabs past it, and keep the open tab in view */
+const strip=$('.hp-nav .cb-tabs');
+if(strip){const edge=()=>{const m=strip.scrollWidth-strip.clientWidth;strip.classList.toggle('more-l',strip.scrollLeft>4);strip.classList.toggle('more-r',m-strip.scrollLeft>4)};
+  strip.addEventListener('scroll',edge,{passive:true});addEventListener('resize',edge);edge();
+  const show=()=>{const b=strip.querySelector('[aria-selected="true"]');if(b){const r=b.getBoundingClientRect().left-strip.getBoundingClientRect().left+strip.scrollLeft;if(r<strip.scrollLeft||r+b.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollTo({left:r-40,behavior:'smooth'})}edge()};
+  strip.addEventListener('click',()=>setTimeout(show,30));addEventListener('hashchange',()=>setTimeout(show,30));setTimeout(show,300)}
+
+/* Visit videos: an on-screen chapter title that opens big and settles into a small label, and a
+   caption under it: the words said in that chapter (from the page's quotes) or, when nothing was
+   quoted, what we noted there. Drawn over the video, so it stays sharp and follows the theme. */
+function videoOverlays(){
+  const KIND=t=>/DIDN/.test(t)?'bad':/^LIKED/.test(t)?'good':/MIXED|METER/.test(t)?'warn':/CHECK|SETUP/.test(t)?'acc':'neu';
+  const LABEL={'LIKED':'Liked',"DIDN'T LIKE":"Didn't like",'CHECKED':'Checked','WALK-THROUGH':'Walk-through','MIXED':'Mixed','BART':'BART test','LISTEN':'Listening','HOME':'At home','SETUP':'Setup','TRAIN':'BART train','VIB':'Vibration','METER':'The meter'};
+  const on=()=>lsGet('hh-vo')!=='off';
+  (window.HHV||[]).forEach(P=>{const v=P.v,box=v&&v.parentElement;if(!box||box.querySelector('.vo'))return;
+    const CH=P.ch||[],Q=P.q()||[],F=P.f()||[];
+    const said={},noted={};
+    Q.forEach(([s,n])=>{(said[n]=said[n]||[]).push(s)});
+    F.forEach(g=>(g[2]||[]).forEach(([s,ns])=>(ns||[]).forEach(n=>{(noted[n]=noted[n]||[]).push(s)})));
+    const o=document.createElement('div');o.className='vo';o.setAttribute('aria-hidden','true');
+    o.innerHTML='<div class="vo-slate"><span class="vo-n"></span><b class="vo-t"></b></div><p class="vo-cap"></p>';
+    const btn=document.createElement('button');btn.type='button';btn.className='vo-btn';
+    const paintBtn=()=>{btn.setAttribute('aria-pressed',on()?'true':'false');btn.textContent='Titles';btn.title=on()?'Hide chapter titles and captions':'Show chapter titles and captions'};
+    btn.addEventListener('click',()=>{lsSet('hh-vo',on()?'off':null);document.querySelectorAll('.vo-btn').forEach(b=>b.dispatchEvent(new Event('paint')));tick(true)});
+    btn.addEventListener('paint',paintBtn);paintBtn();
+    box.appendChild(o);box.appendChild(btn);
+    const sl=o.querySelector('.vo-slate'),nEl=o.querySelector('.vo-n'),tEl=o.querySelector('.vo-t'),cap=o.querySelector('.vo-cap');
+    let cur=-1,timer=0;
+    function chapterAt(t){let i=0;for(let k=0;k<CH.length;k++)if(t>=CH[k].start-0.05)i=k;return i}
+    function tick(force){const started=!v.paused||v.currentTime>0.2;
+      o.classList.toggle('show',on()&&started);if(!on()||!started){cur=-1;return}
+      const t=P.now(),i=chapterAt(t);if(i===cur&&!force)return;cur=i;const c=CH[i];if(!c)return;
+      const k=KIND(c.tag||'');sl.dataset.k=k;nEl.textContent=(LABEL[c.tag]||'Chapter')+', '+(i+1)+' of '+CH.length;tEl.textContent=c.title;
+      const s=said[c.n],nt=noted[c.n];
+      if(s&&s.length){cap.className='vo-cap q';cap.textContent=s[0]}else if(nt&&nt.length){cap.className='vo-cap nt';cap.textContent=nt[0]}else{cap.className='vo-cap';cap.textContent=''}
+      cap.hidden=!cap.textContent;
+      sl.classList.remove('small');void sl.offsetWidth;sl.classList.add('enter');clearTimeout(timer);
+      timer=setTimeout(()=>sl.classList.add('small'),c.dur&&c.dur<5?1600:3200)}
+    ['timeupdate','seeked','play','pause','loadedmetadata'].forEach(e=>v.addEventListener(e,()=>tick(e==='seeked')));
+  });
+}
+if(document.readyState==='complete')setTimeout(videoOverlays,0);else addEventListener('load',()=>setTimeout(videoOverlays,0));
+
 /* links from the overview to a tab */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-go]');if(!a)return;e.preventDefault();
   const t=a.dataset.go;if(location.hash==='#'+t)window.dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=t;window.scrollTo({top:0})});

@@ -172,7 +172,7 @@ def page(cfg, data):
     t = read(os.path.join(SRC, "map", "app.html"))
     parts = {
         "/*LEAFLET_CSS*/": read(os.path.join(SRC, "vendor", "leaflet.css")),
-        "/*BASE_CSS*/": read(os.path.join(SRC, "shared", "base.css")),
+        "/*BASE_CSS*/": read(os.path.join(SRC, "shared", "fonts.css")) + read(os.path.join(SRC, "shared", "base.css")),
         "/*APP_CSS*/": read(os.path.join(SRC, "map", "app.css")),
         "/*CFG*/": js_json(cfg),
         "/*DATA*/": js_json(data),

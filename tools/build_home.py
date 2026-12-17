@@ -56,6 +56,8 @@ HOMES = {
                  ("area", "Neighborhood", "pin"), ("closing", "Closing", "key", "own")],
         # map frame fit (svg = a * mercator + b), worked out from the liquefaction map's freeway lines
         "lqfit": [101605.5866, -101128.7588, 216473.0566, 71448.5675],
+        # the cover photo: the appraiser's front view, taken from the page's own appraisal gallery
+        "photo_id": "i-004", "photo_cap": "From the cul-de-sac, Dec 9 (appraisal photo)", "photo_blur": [(300, 472, 356, 506)],
     }
 }
 
@@ -133,13 +135,37 @@ def header(h, view):
         "owner.html" if view == "owner" else "", svg("map"),
         '<span class="hp-view lbl">Owner view</span>' if view == "owner" else "", gmap, svg("nav"), h["listing"], svg("ext"))
     st = h["status"]
-    hero = ('<section class="hp-hero"><div class="wrap"><div><p class="hp-kicker">%s</p><h1>%s</h1>'
-            '<p class="hp-status"><span class="hp-pill">%s</span>%s</p></div><ul class="hp-facts">%s</ul></div></section>') % (
-        h["where"], h["addr"], st[0], st[1], "".join("<li><b>%s</b><span>%s</span></li>" % f for f in h["facts"]))
+    photo = ""
+    if h.get("photo"):
+        photo = '<figure class="hp-photo"><img src="%s" alt="%s" width="1125" height="844" decoding="async"><figcaption>%s</figcaption></figure>' % (
+            h["photo"], h["photo_cap"], h["photo_cap"])
+    hero = ('<section class="hp-hero"><div class="wrap"><div class="txt"><p class="hp-kicker">%s</p><h1>%s</h1>'
+            '<ul class="hp-status"><li class="hp-pill">%s</li>%s</ul><ul class="hp-facts">%s</ul></div>%s</div></section>') % (
+        h["where"].replace(" · ", ", "), h["addr"], st[0], "".join("<li>%s</li>" % (s[:1].upper() + s[1:]) for s in st[1].split(" · ")),
+        "".join("<li><b>%s</b><span>%s</span></li>" % f for f in h["facts"]), photo)
     tabs = "".join('<button role="tab" id="tb-%s" aria-controls="tab-%s" aria-selected="%s" data-t="%s">%s%s</button>' % (
         tb[0], tb[0], "true" if i == 0 else "false", tb[0], svg(tb[2]), tb[1]) for i, tb in enumerate(h["tabs"]) if view == "owner" or len(tb) < 4)
     nav = '<nav class="hp-nav" aria-label="Sections of this page"><div class="cb-tabs" role="tablist">%s</div></nav>' % tabs
     return top + hero + nav
+
+
+def cover(uri, boxes):
+    """The cover photo, with boxes blurred (a neighbor's licence plate). No Pillow, no photo:
+    the hero then shows text only rather than an unblurred plate."""
+    if not boxes:
+        return uri
+    try:
+        import base64, io
+        from PIL import Image, ImageFilter
+    except ImportError:
+        print("build_home.py: Pillow missing, so no cover photo (pip install pillow)", file=sys.stderr)
+        return ""
+    im = Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))).convert("RGB")
+    for b in boxes:
+        im.paste(im.crop(b).filter(ImageFilter.GaussianBlur(9)), b[:2])
+    out = io.BytesIO()
+    im.save(out, "JPEG", quality=86, progressive=True)
+    return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
 
 
 def rep(t, old, new, n=1):
@@ -151,20 +177,22 @@ def rep(t, old, new, n=1):
 
 def transform(t, name, view):
     h = HOMES[name]
-    # fonts: the shared system stack, no web fonts
+    # fonts: the shared embedded fonts (src/shared/fonts.css), no web font links
     t = re.sub(r'<link rel="preconnect" href="https://fonts\.googleapis\.com">\s*', "", t)
     t = re.sub(r'<link href="https://fonts\.googleapis\.com/css2\?[^"]*" rel="stylesheet">\s*', "", t)
     for f in ("Archivo,Inter,system-ui,sans-serif", "Inter,system-ui,sans-serif", "Archivo,Inter,sans-serif", "Archivo,sans-serif", "Inter,sans-serif"):
         t = t.replace(f, "var(--f)")
     # theme before first paint, shared with the map
     t = rep(t, "</head>", "<script>try{var m=localStorage.getItem('hh-theme');if(m==='light'||m==='dark')document.documentElement.setAttribute('data-theme',m)}catch(e){}</script>"
-            '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1114" media="(prefers-color-scheme: dark)"></head>')
+            '<meta name="theme-color" content="#f9f5ec" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#171512" media="(prefers-color-scheme: dark)"></head>')
     t = re.sub(r"<title>[^<]*</title>", "<title>%s</title>" % h["addr"], t, count=1)
     # header and tabs
     i = t.find("<style>\n.cb-head")
     j = t.find('<div id="tab-report"')
     if i < 0 or j < i:
         raise SystemExit("build_home.py: old header not found")
+    m = re.search(r'data-ph="%s"[^>]*><img src="(data:image/jpeg;base64,[A-Za-z0-9+/=]+)"' % h.get("photo_id", "-"), t)
+    h = dict(h, photo=cover(m.group(1), h.get("photo_blur", [])) if m else "")
     t = t[:i] + header(h, view) + overview(h, view) + t[j:]
     t = rep(t, "if(!ids.includes(t))t='report'", "if(!ids.includes(t))t='overview'")
     t = rep(t, "(location.hash||'#report')", "(location.hash||'#overview')")
@@ -175,9 +203,14 @@ def transform(t, name, view):
     t = rep(t, "opt.onchange&&opt.onchange(s)}", "opt.onchange&&opt.onchange(s,tx,ty)}")
     t = rep(t, "PZ(document.getElementById('lqMap'),document.getElementById('lqLayer'),{max:5});",
             "window.LQFIT=%s;PZ(document.getElementById('lqMap'),document.getElementById('lqLayer'),{max:8,onchange:(s,x,y)=>window.lqTiles&&window.lqTiles(s,x,y)});" % json.dumps(h["lqfit"]))
+    # visit videos: let the shell's on-screen chapter titles and captions read each player's chapters,
+    # quotes and notes, and its time across the video's parts
+    t = rep(t, "const urls={};let cur=-1;",
+            "const urls={};let cur=-1;(window.HHV=window.HHV||[]).push({v,ch:CH,parts:PARTS,now:()=>cur<0?0:PARTS[cur].start+v.currentTime,"
+            "q:()=>{try{return Q}catch(e){return null}},f:()=>{try{return F}catch(e){return null}}});", 3)
     # shared tokens and the shell's styles and script, after the page's own
     base = open(os.path.join(SRC, "shared", "base.css"), encoding="utf-8").read()
-    tokens = base[:base.index("*,*::before")]
+    tokens = open(os.path.join(SRC, "shared", "fonts.css"), encoding="utf-8").read() + base[:base.index("*,*::before")]
     css = open(os.path.join(SRC, "home", "home.css"), encoding="utf-8").read()
     js = open(os.path.join(SRC, "home", "home.js"), encoding="utf-8").read()
     k = t.rfind("</body>")
