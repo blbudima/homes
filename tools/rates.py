@@ -4,7 +4,9 @@
     HH_OWNER_PASSWORD=... python3 tools/rates.py summary          # plain-text verdict for the day's message
     HH_OWNER_PASSWORD=... python3 tools/rates.py dump             # print the data (keep the output out of the repo)
 
-<day.json> (write it outside the repo):
+<day.json> (write it outside the repo). Optional keys: "remove" (rows entered by mistake that day), "directory" (every
+lender checked: {"lender", "kind", "status": "posted"|"ask", "note"}), and "no_cost": true on a quote whose lender
+pays the closing costs:
   {"date": "2026-12-19",
    "quotes": [{"lender": "First Tech FCU", "product": "7/6 ARM", "rate": 6.75, "apr": 6.901, "points_pct": 0,
                "source": "posted rate on the lender's site", "note": "optional"}],
@@ -42,6 +44,11 @@ def add(path):
     d, day = load(), json.load(open(path))
     date = day["date"]
     datetime.date.fromisoformat(date)
+    for r in day.get("remove", []):  # drop a wrong row: {"lender", "product", "rate"} on this date
+        d["quotes"] = [o for o in d["quotes"] if not (o["date"] == date and o["lender"] == r["lender"] and o["product"] == r["product"] and o["rate"] == r["rate"])]
+    d["lender_fees"].update(day.get("lender_fees", {}))  # a lender's own fees in dollars, when it posts them
+    if day.get("directory"):  # every lender checked today, with what it posts or why it needs a quote
+        d["directory"] = day["directory"]
     for q in day.get("quotes", []):
         for k in ("lender", "product", "rate"):
             if k not in q:
@@ -120,6 +127,7 @@ def compare(d, q, refi_n, third, horizon, reset):
     for _ in range(paid):
         b -= pmt(L["amount"], L["rate"], 360) - b * L["rate"] / 1200
     fee = (0 if refi_n <= ym(L["perk_until"]) else 1495) if q["lender"] == "SoFi" else d["lender_fees"].get(q["lender"], 1500)
+    if q.get("no_cost"): fee, third = 0, 0  # the lender pays the closing costs (priced into the rate)
     cost = q.get("points_pct", 0) * b / 100 + fee + third
     g = group(q["product"])
     # same extra payment on the current loan when the new one costs more a month (rate effect only)
@@ -167,6 +175,18 @@ def summary():
     if ok: print("Best payback: %s %s %.3f%%, costs $%s, pays back in %d months, net $%s over %d years"
                  % (ok[0]["q"]["lender"], ok[0]["q"]["product"], ok[0]["q"]["rate"], format(round(ok[0]["cost"]), ","), ok[0]["be"],
                     format(round(ok[0]["net"]), ","), d["defaults"]["horizon_months"] // 12))
+    names = [("arm10", "10-year ARM"), ("arm7", "7-year ARM"), ("arm5", "5-year ARM"), ("fixed", "30-year fixed"),
+             ("fixed25", "25-year fixed"), ("fixed20", "20-year fixed"), ("fixed15", "15-year fixed")]
+    print("Best posted by kind (net over %d years):" % (d["defaults"]["horizon_months"] // 12))
+    for g, nm in names:
+        rs = sorted([r for r in rows if group(r["q"]["product"]) == g], key=lambda r: -r["net"])
+        if not rs: print("  %s: none posted" % nm); continue
+        r = rs[0]
+        print("  %s: %s %.3f%%%s, costs $%s, %s, net $%s" % (nm, r["q"]["lender"], r["q"]["rate"],
+              " + %.3f pts" % r["q"]["points_pct"] if r["q"].get("points_pct") else "", format(round(r["cost"]), ","),
+              "pays back in %d months" % r["be"] if r["be"] else "never pays back", format(round(r["net"]), ",")))
+    print("Lenders checked: %d posted rates, %d need a quote" % (len({q["lender"] for q in cur.values()}),
+          sum(1 for x in d.get("directory", []) if x.get("status") == "ask")))
     if d["market"]: m = d["market"][-1]; print("Market (MND %s): 30-yr fixed %.2f%%, 7/6 ARM %.2f%%" % (m["date"], m.get("fixed30", 0), m.get("arm76", 0)))
     if d["sofr"]: print("30-day avg SOFR %.3f%% (%s): your reset rate would be %.3f%%" % (d["sofr"][-1]["value"], d["sofr"][-1]["date"], reset))
 
