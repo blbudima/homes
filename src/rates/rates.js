@@ -197,6 +197,46 @@ function directory(){
   const skip=dir.filter(x=>x.status==='skip').map(x=>x.lender+' ('+x.note.replace(/\.$/,'').toLowerCase()+')');
   $('#whoLede').textContent=dir.length+' lenders on the last check: '+posted.length+' post rates anyone can read, '+ask.length+' give a price only on a quote. Your own banks come first.'+(skip.length?' Skipped: '+skip.join(', ')+'.':'')}
 
+/* ---- what moves mortgage rates ---- */
+function drivers(){
+  const V=D.drivers;if(!V||!V.t10||!V.t10.length){$('#drv').closest('section').hidden=true;return}
+  const t=V.t10[V.t10.length-1],m=V.pmms30[V.pmms30.length-1],f=V.fed&&V.fed.length?V.fed[V.fed.length-1]:null,s=lastSofr;
+  const spread=m.value-t.value;
+  const items=[
+    ['Fed funds target',f?f.lo.toFixed(2)+'–'+f.hi.toFixed(2)+'%':'—',(f&&f.note?f.note+'. ':'')+'Sets SOFR, so it moves ARM prices and what your loan resets to in 2034.'+(V.next_fomc?' Next meeting '+day(V.next_fomc)+'.':'')],
+    ['30-day average SOFR',s?pct(s.value):'—','Your reset index. Today it would reset you to '+pct(S.reset)+', limited by your caps.'],
+    ['10-year Treasury',pct(t.value),'What 30-year fixed rates follow. A quarter-point drop here usually pulls fixed rates down about as much. As of '+day(t.date)+'.'],
+    ['Mortgage gap over the 10-year',spread.toFixed(2)+'%','Freddie Mac\u2019s 30-year average ('+pct(m.value)+', '+day(m.date)+') minus the 10-year. It has often been about 1.7%; when it narrows, fixed rates fall even if the 10-year doesn\u2019t.']];
+  $('#drv').innerHTML=items.map(i=>'<div><dt>'+esc(i[0])+'</dt><dd>'+esc(i[1])+'</dd><p>'+esc(i[2])+'</p></div>').join('');
+  dchart()}
+function dchart(){
+  const V=D.drivers,box=$('#dchart');if(!V||!V.t10||!V.t10.length)return;
+  const S3=[{id:'pmms',name:'30-year fixed average (Freddie Mac)',c:'var(--s2)',pts:V.pmms30.map(p=>({d:p.date,v:p.value}))},
+            {id:'t10',name:'10-year Treasury',c:'var(--s1)',pts:V.t10.map(p=>({d:p.date,v:p.value}))},
+            {id:'sofr',name:'30-day average SOFR',c:'var(--sM)',dash:true,pts:D.sofr.map(p=>({d:p.date,v:p.value}))}];
+  const fed=(V.fed||[]);
+  const W=Math.max(320,box.clientWidth-24),H=W<560?220:260,pl=46,pr=W<560?14:110,pt=12,pb=28;
+  const ds=[...new Set(S3.flatMap(s=>s.pts.map(p=>p.d)))].sort();
+  const t0=Date.parse(ds[0]),t1=Math.max(Date.parse(ds[ds.length-1]),t0+864e5*7);
+  const vals=S3.flatMap(s=>s.pts.map(p=>p.v)).concat(fed.flatMap(f=>[f.lo,f.hi]),[L.rate]);
+  const lo=Math.floor((Math.min(...vals)-0.2)*2)/2,hi=Math.ceil((Math.max(...vals)+0.2)*2)/2;
+  const x=d=>pl+(Math.min(Math.max(Date.parse(d),t0),t1)-t0)/(t1-t0)*(W-pl-pr),y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  let g='<g class="ax">';for(let v=lo;v<=hi+1e-9;v+=0.5){g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(pl-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(1)+'%</text>'}
+  // date labels: keep the last one, then walk back and drop any that would crowd the one to its right
+  {let keep=[],nx=Infinity;for(let i=ds.length-1;i>=0;i--){const px=x(ds[i]);if(nx-px>=56){keep.push(ds[i]);nx=px}}
+   keep.forEach(d=>{g+='<text x="'+x(d)+'" y="'+(H-8)+'" text-anchor="middle">'+day(d)+'</text>'})}g+='</g>';
+  // fed funds target range as a band from the day it took effect
+  fed.forEach((f,i)=>{const a=x(f.date),b=i+1<fed.length?x(fed[i+1].date):W-pr;
+    g+='<rect x="'+a+'" y="'+y(f.hi)+'" width="'+Math.max(0,b-a)+'" height="'+(y(f.lo)-y(f.hi))+'" fill="var(--line)"/>'
+      +(pr>60&&i===fed.length-1?'<text x="'+(W-pr+6)+'" y="'+(y((f.lo+f.hi)/2)+4)+'" font-size="12" fill="var(--ink2)">Fed funds</text>':'')});
+  g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(L.rate)+'" y2="'+y(L.rate)+'" stroke="var(--ink)" stroke-width="1.5"/>'
+    +'<text x="'+(W-pr+6)+'" y="'+(y(L.rate)+4)+'" font-size="12" font-weight="700" fill="var(--ink)">'+(pr>60?'Your '+pct(L.rate):'')+'</text>';
+  S3.forEach(s=>{if(!s.pts.length)return;const dp=s.pts.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+' '+y(p.v).toFixed(1)).join('');
+    g+='<path d="'+dp+'" fill="none" stroke="'+s.c+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'+(s.dash?' stroke-dasharray="5 4"':'')+'/>';
+    s.pts.forEach(p=>{g+='<circle cx="'+x(p.d)+'" cy="'+y(p.v)+'" r="4" fill="'+s.c+'" stroke="var(--surface)" stroke-width="2"><title>'+esc(s.name)+', '+day(p.d)+': '+pct(p.v)+'</title></circle>'})});
+  box.innerHTML='<div class="legend">'+S3.map(s=>'<span><i class="'+(s.dash?'d':'')+'" style="--c:'+s.c+'"></i>'+esc(s.name)+'</span>').join('')+'<span><i class="band"></i>Fed funds target range</span></div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="10-year Treasury, 30-year fixed average, 30-day SOFR and the fed funds range over time. The numbers above give the latest values.">'+g+'</svg>'}
+
 /* ---- chart: best posted rate by day ---- */
 function series(){
   const by=(g)=>{const m=new Map();D.quotes.forEach(q=>{if(group(q.product)!==g||(q.points_pct||0)>0.2)return;const o=m.get(q.date);if(!o||q.rate<o.rate)m.set(q.date,q)});
@@ -234,7 +274,7 @@ function chart(){
 function log(){
   $('#log').innerHTML=D.checks.slice().reverse().map(c=>'<li><time>'+day(c.date)+'</time><div>'+esc(c.note)+'<small>Checked: '+esc(c.sites.join(', '))+'</small></div></li>').join('')}
 
-function all(){facts();take();table();chart()}
+function all(){facts();take();table();chart();drivers()}
 
 /* ---- controls ---- */
 function bind(){
@@ -247,7 +287,7 @@ function bind(){
   const have=new Set(current().map(q=>group(q.product)));document.querySelectorAll('#grp button').forEach(b=>{if(b.dataset.g!=='all'&&!have.has(b.dataset.g))b.hidden=true});
   document.querySelectorAll('#grp button').forEach(b=>b.addEventListener('click',()=>{S.group=b.dataset.g;document.querySelectorAll('#grp button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));table()}));
   document.querySelectorAll('.qt thead th[data-k] button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentNode.dataset.k;S.dir=S.sort===k?-S.dir:1;S.sort=k;table()}));
-  let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{chart();ruler(lastRows)},120)})}
+  let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{chart();ruler(lastRows);dchart()},120)})}
 
 /* ---- theme toggle (same as the other pages; shared "hh-theme" setting) ---- */
 const IC={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',

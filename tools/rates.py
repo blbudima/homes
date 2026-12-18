@@ -6,7 +6,8 @@
 
 <day.json> (write it outside the repo). Optional keys: "remove" (rows entered by mistake that day), "directory" (every
 lender checked: {"lender", "kind", "status": "posted"|"ask", "note"}), and "no_cost": true on a quote whose lender
-pays the closing costs:
+pays the closing costs, and "drivers" (10-yr Treasury, Freddie Mac 30-yr average, fed funds range, next Fed
+meeting; see the procedure file):
   {"date": "2026-12-19",
    "quotes": [{"lender": "First Tech FCU", "product": "7/6 ARM", "rate": 6.75, "apr": 6.901, "points_pct": 0,
                "source": "posted rate on the lender's site", "note": "optional"}],
@@ -64,6 +65,15 @@ def add(path):
     for s in day.get("sofr", []):
         d["sofr"] = [o for o in d["sofr"] if o["date"] != s["date"]] + [s]
     d["sofr"].sort(key=lambda s: s["date"])
+    dr = day.get("drivers")  # market drivers: {"t10": [{date, value}], "pmms30": [...], "fed": [{date, lo, hi}], "next_fomc": "2027-01-27"}
+    if dr:
+        D = d.setdefault("drivers", {"t10": [], "pmms30": [], "fed": []})
+        for k in ("t10", "pmms30", "fed"):
+            for o in dr.get(k, []):
+                D.setdefault(k, [])
+                D[k] = [x for x in D[k] if x["date"] != o["date"]] + [o]
+                D[k].sort(key=lambda x: x["date"])
+        if dr.get("next_fomc"): D["next_fomc"] = dr["next_fomc"]
     if day.get("check"):
         d["checks"] = [c for c in d["checks"] if c["date"] != date] + [dict(day["check"], date=date)]
         d["checks"].sort(key=lambda c: c["date"])
@@ -188,6 +198,14 @@ def summary():
     print("Lenders checked: %d posted rates, %d need a quote" % (len({q["lender"] for q in cur.values()}),
           sum(1 for x in d.get("directory", []) if x.get("status") == "ask")))
     if d["market"]: m = d["market"][-1]; print("Market (MND %s): 30-yr fixed %.2f%%, 7/6 ARM %.2f%%" % (m["date"], m.get("fixed30", 0), m.get("arm76", 0)))
+    dv = d.get("drivers") or {}
+    if dv.get("t10") and dv.get("pmms30"):
+        t, m = dv["t10"][-1], dv["pmms30"][-1]
+        f = dv["fed"][-1] if dv.get("fed") else None
+        print("Drivers: 10-yr Treasury %.2f%% (%s); 30-yr average %.2f%% (Freddie Mac %s), spread %.2f%%%s%s" % (
+            t["value"], t["date"], m["value"], m["date"], m["value"] - t["value"],
+            "; fed funds %.2f-%.2f%% (since %s)" % (f["lo"], f["hi"], f["date"]) if f else "",
+            "; next Fed meeting %s" % dv["next_fomc"] if dv.get("next_fomc") else ""))
     if d["sofr"]: print("30-day avg SOFR %.3f%% (%s): your reset rate would be %.3f%%" % (d["sofr"][-1]["value"], d["sofr"][-1]["date"], reset))
 
 

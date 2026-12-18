@@ -149,6 +149,15 @@ body{min-height:100vh}
 .dir .ln{font-weight:600}
 .dir .kd{font-size:13px;color:var(--muted)}
 .dir .sub{display:block;font-size:13.5px;color:var(--ink2);margin-top:2px;max-width:58ch}
+/* what moves mortgage rates */
+.drv{margin:0 0 20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 28px}
+.drv div{min-width:0;border-top:1.5px solid var(--ink);padding-top:10px}
+.drv dt{font-size:13px;color:var(--muted)}
+.drv dd{margin:2px 0 4px;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.drv p{margin:0;font-size:14px;color:var(--ink2);line-height:1.45}
+.legend i.band{height:10px;border:0;background:var(--line);width:14px}
+@media (max-width:900px){.drv{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.drv{grid-template-columns:1fr}}
 @media (max-width:760px){.who{grid-template-columns:1fr}
   .best thead{display:none}.best,.best tbody,.best tr,.best th,.best td{display:block}.best tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
   .best tbody th{grid-column:1/-1;padding:14px 0 0;font-size:16px}.best td{padding:2px 0}.best .r{text-align:left}
