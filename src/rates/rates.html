@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Refinance watch · Home Hunt</title>
+<link rel="icon" href="favicon.svg">
+<script>try{var t=localStorage.getItem('hh-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="back" href="./owner.html"><span class="mk"><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg></span><span class="t">Home Hunt<small>Back to the map</small></span></a>
+  <div class="sp"></div>
+  <span class="view">Owner view</span>
+  <a class="rbtn" href="./briarberry-owner.html">Briarberry</a>
+  <button type="button" class="rbtn icon" id="theme"></button>
+</div></header>
+<main class="wrap">
+  <div class="head">
+    <h1>Refinance watch</h1>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <p class="stamp" id="stamp"></p>
+  </div>
+  <ul class="facts" id="facts" aria-label="Your loan"></ul>
+
+  <section aria-labelledby="h-take">
+    <h2 id="h-take">What rate would make it worth it</h2>
+    <p class="lede">The same kind of loan (a 7/6 ARM, no points) at lower rates. "Pays back" is how many months the interest you save takes to cover the costs of refinancing.</p>
+    <div class="tw" style="border:0;background:none"><table class="take" id="take">
+      <thead><tr><th>New rate</th><th>Interest saved a month</th><th>Pays back with SoFi</th><th class="x">Pays back elsewhere</th><th class="x">Net with SoFi</th></tr></thead>
+      <tbody></tbody></table></div>
+    <p class="foot" id="takeNote"></p>
+  </section>
+
+  <section aria-labelledby="h-now">
+    <h2 id="h-now">Posted rates this week</h2>
+    <p class="lede">Each lender's newest public rate from the last two weeks, run through the same math as your loan's balance at the month you'd refinance. Green net means you'd come out ahead.</p>
+    <div class="ctl">
+      <div class="fld kind"><span>Kind of loan</span><div class="seg" id="grp" role="group" aria-label="Kind of loan">
+        <button type="button" data-g="all" aria-pressed="true">All</button><button type="button" data-g="arm7" aria-pressed="false">7-year ARM</button><button type="button" data-g="arm10" aria-pressed="false">10-year ARM</button><button type="button" data-g="fixed" aria-pressed="false">30-year fixed</button><button type="button" data-g="arm5" aria-pressed="false">5-year ARM</button></div></div>
+      <label class="fld">Refinance in<select id="refi"></select></label>
+      <label class="fld">Third-party costs ($)<input id="third" type="number" inputmode="numeric" min="0" step="100" aria-describedby="h-third"></label>
+      <label class="fld">Keep it for (years)<input id="horizon" type="number" inputmode="decimal" min="1" max="30" step="1"></label>
+      <label class="fld">Reset rate (%)<input id="reset" type="number" inputmode="decimal" min="0" step="0.125"></label>
+    </div>
+    <div class="tw"><table class="qt" id="qt">
+      <thead><tr><th data-k="lender"><button type="button">Lender</button></th><th data-k="product" style="text-align:left"><button type="button">Loan</button></th><th data-k="rate"><button type="button">Rate</button></th><th>vs yours</th><th data-k="cost"><button type="button">Total costs</button></th><th data-k="pi"><button type="button">P&amp;I change</button></th><th data-k="be"><button type="button">Pays back</button></th><th data-k="net"><button type="button">Net over your horizon</button></th><th data-k="date"><button type="button">Posted</button></th></tr></thead>
+      <tbody></tbody></table></div>
+    <p class="foot" id="h-third">Total costs = points + the lender's own fees + third-party costs. SoFi's own fee is $0 until Dec 31, 2027. Other lenders' fees come from what they charged on your purchase quotes. Monthly P&amp;I is the change from your $5,000.88, on a new 30-year loan (so part of the drop is from restarting the 30 years). Net counts payments and the balance left, so restarting the clock doesn't look like free money.</p>
+  </section>
+
+  <section aria-labelledby="h-chart">
+    <h2 id="h-chart">How rates have moved</h2>
+    <p class="lede">The lowest no-points rate posted each day, against your rate and the line where a refinance pays back in about two years.</p>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section aria-labelledby="h-notes">
+    <h2 id="h-notes">How to read this</h2>
+    <ul class="notes">
+      <li><b>Posted rates are a starting point.</b> They assume a sample borrower and loan size. Your real price depends on your loan balance, credit and the home's value, so a good posted rate means "email for a real quote," not "refinance."</li>
+      <li><b>SoFi is the first call.</b> It waives its own fee on a refinance through Dec 31, 2027, services the loan itself, and has no prepayment penalty. Send Jake the best outside quote and ask him to match it.</li>
+      <li><b>About a quarter point lower is the line.</b> With SoFi's free refinance, a 7/6 ARM about 0.25% below yours pays back in about two years. Half a point lower pays back in about a year. Elsewhere, add about a year.</li>
+      <li><b>A fixed loan buys certainty.</b> Your rate can change from Feb 2034 (up to 10.99%). A 30-year fixed at or near your rate would end that risk; the table shows what it costs today.</li>
+      <li><b>Third-party costs are an estimate.</b> Title, escrow, appraisal (often waived on a refinance), recording and notary: about $3,500 for a loan this size. Prepaid interest and the new escrow deposit aren't costs; you get the old escrow balance back.</li>
+      <li><b>The reset rate</b> is SOFR's 30-day average plus SoFi's 2.75% margin, limited by your 5/1/5 caps. It only matters if you keep a loan past its fixed years.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-log">
+    <h2 id="h-log">Daily checks</h2>
+    <ul class="log" id="log"></ul>
+  </section>
+  <p class="end">Built from public lender rate pages, Mortgage News Daily's daily index and the New York Fed's SOFR averages (via FRED). Not advice.</p>
+</main>
+<script>window.RATES=/*DATA*/;</script>
+<script>/*JS*/</script>
+</body>
+</html>

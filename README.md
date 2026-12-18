@@ -11,6 +11,7 @@ Every page is encrypted (StatiCrypt, AES-256), so this repo only holds scrambled
 | `owner.html` | The map, owner view: adds the monthly cost at our down payment, the budget and stretch range, offers and names | owner password |
 | `briarberry.html` | 1255 Briarberry Ct: inspection report, visit videos, noise study, insurance and ground map (share view) | share password |
 | `briarberry-owner.html` | The same page with everything | owner password |
+| `rates.html` | Refinance watch: posted lender rates against the Briarberry loan, with costs and pay-back months | owner password |
 
 The two passwords use separate "remember me" slots, so a phone can stay signed in to both.
 `briarberry-photos.html` and `briarberry-visit.html` are tiny redirects for old links.
@@ -28,6 +29,17 @@ The input can be the old satellite edition or a page `build_map.py` made (both c
 `HH_SATELLITE_OUT` gets the owner page as one file to keep on a computer (it opens on satellite imagery).
 
 Keep the salt in `.staticrypt.json` as it is: changing it logs everyone out and breaks the share link.
+
+## Rates page (daily)
+
+```
+HH_OWNER_PASSWORD=<owner password> python3 tools/rates.py add /tmp/day.json   # merge the day's rates (format in tools/rates.py)
+HH_OWNER_PASSWORD=<owner password> python3 tools/rates.py summary            # the verdict, for the day's message
+HH_OWNER_PASSWORD=<owner password> tools/deploy_rates.sh                     # build, lock as rates.html, push to main
+```
+
+The data (loan terms, every quote, the Mortgage News Daily index, SOFR and the check log) lives in `tools/rates.enc`,
+locked with the owner password. The page (`src/rates/`) does the math in the browser, so its inputs can be changed there.
 
 ## Where things live
 
