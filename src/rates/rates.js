@@ -19,7 +19,7 @@ function group(p){p=p.toLowerCase();
   if(/\b7\//.test(p))return 'arm7';
   if(/\b5\//.test(p))return 'arm5';
   return 'other'}
-const GROUPS={arm7:'7-year ARM',arm10:'10-year ARM',arm5:'5-year ARM',fixed:'30-year fixed',fixed25:'25-year fixed',fixed20:'20-year fixed',fixed15:'15-year fixed',other:'Unclear'};
+const GROUPS={arm10:'10-year ARM',arm7:'7-year ARM',arm5:'5-year ARM',fixed:'30-year fixed',fixed25:'25-year fixed',fixed20:'20-year fixed',fixed15:'15-year fixed',other:'Unclear'};
 const termMonths=g=>/^fixed\d+$/.test(g)?+g.slice(5)*12:360;
 const fixedMonths=g=>g==='arm7'?84:g==='arm10'?120:g==='arm5'?60:termMonths(g);
 /* ---- loan math ---- */
@@ -48,7 +48,8 @@ function lenderFee(name,whenN){
 /* compare one new loan (rate, points %, lender, group) against keeping the current loan */
 function compare(q){
   const paid=Math.max(0,S.refi-firstPay),bal=oldBalance(paid),H=S.horizon,g=group(q.product);
-  const pts=(q.points_pct||0)*bal/100,fee=lenderFee(q.lender,S.refi),cost=pts+fee+S.third;
+  // a no-cost refinance: the lender pays the closing costs and prices them into the rate
+  const pts=(q.points_pct||0)*bal/100,fee=q.no_cost?0:lenderFee(q.lender,S.refi),cost=pts+fee+(q.no_cost?0:S.third);
   const n=termMonths(g),nw=schedule(bal,q.rate,n,fixedMonths(g),S.reset,360,0);
   // a shorter loan's higher payment pays the balance down faster; give the current loan the same extra
   // payment (it has no prepayment penalty) so the comparison is the rate alone, not forced saving
@@ -95,11 +96,11 @@ function verdict(rows){
 function facts(){
   const items=[['Lender and loan',L.lender+' '+L.product+', '+pct(L.rate)],['Amount',money(L.amount)],['Principal and interest',money(L.pi,2)+' a month'],
     ['First rate change',ymStr(ym(L.first_change))+' (payment 85)'],['Reset rate today',pct(S.reset)+' (SOFR '+(lastSofr?lastSofr.value.toFixed(2)+'%':'')+' + '+L.margin+'%)'],
-    ['Free SoFi refinance until',day(L.perk_until)]];
+    ['Free SoFi refinance until',day(L.perk_until)],['Loan size in 2027','Conforming (limit $855,400)']];
   $('#facts').innerHTML=items.map(i=>'<div><dt>'+esc(i[0])+'</dt><dd>'+esc(i[1])+'</dd></div>').join('')}
 
 /* ---- the rate ruler: where every posted rate sits against yours ---- */
-const LANES=[['arm7','7-year ARM'],['arm10','10-year ARM'],['arm5','5-year ARM'],['fixed','30-year fixed'],['fixed25','25-year fixed'],['fixed20','20-year fixed'],['fixed15','15-year fixed']];
+const LANES=[['arm10','10-year ARM'],['arm7','7-year ARM'],['arm5','5-year ARM'],['fixed','30-year fixed'],['fixed25','25-year fixed'],['fixed20','20-year fixed'],['fixed15','15-year fixed']];
 function ruler(rows){
   const box=$('#rbox'),W=Math.max(300,box.clientWidth),narrow=W<620;
   const pts=rows.filter(r=>(r.q.points_pct||0)<=0.2&&r.g!=='other');
@@ -149,7 +150,7 @@ const horizonTxt=()=>S.horizon%12===0?(S.horizon/12)+' years':S.horizon+' months
 let lastRows=[];
 function table(){
   let rows=current().map(compare);lastRows=rows;
-  const v=verdict(rows);const hd=$('#headline');hd.innerHTML=v.h;hd.className=v.cls;$('#why').innerHTML=v.why;ruler(rows);
+  const v=verdict(rows);const hd=$('#headline');hd.innerHTML=v.h;hd.className=v.cls;$('#why').innerHTML=v.why;ruler(rows);best(rows);
   if(S.group!=='all')rows=rows.filter(r=>r.g===S.group);
   const key={lender:r=>r.q.lender,product:r=>r.q.product,rate:r=>r.q.rate,cost:r=>r.cost,pi:r=>r.newPI,be:r=>r.be===null?1e9:r.be,net:r=>-r.net,date:r=>r.q.date}[S.sort];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*S.dir});
@@ -162,6 +163,39 @@ function table(){
       +'<td class="c2 '+(d<0?'neg':'pos')+'">'+(d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(3).replace(/0$/,'')+'%</td><td class="c2">'+money(r.cost)+'</td>'
       +'<td class="c2 '+(pi<0?'neg':'')+'">'+(pi>0?'+':pi<0?'−':'')+money(Math.abs(pi))+'</td><td>'+(r.be===null?'Never':r.be+' mo')+'</td>'
       +'<td class="'+(r.net>0?'neg':'pos')+'">'+money(r.net)+'</td><td class="c2">'+day(r.q.date)+'</td></tr>'}).join('')}
+
+
+/* ---- best posted refinance for each kind of loan ---- */
+const yr=n=>{const y=n/12;return y===Math.round(y)?y+' years':n+' months'};
+function why(r){
+  const d=r.q.rate-L.rate,pi=r.newPI-r.oldPI,g=r.g,ahead=r.net>0;
+  const chg=Math.abs(pi)<1?'about the same payment':(pi>0?money(pi)+' more a month':money(-pi)+' less a month');
+  if(g==='arm5'){const end=ymStr(S.refi+60);
+    return (d<0?'Lower rate, '+chg+', but it resets in '+end+', two years before yours.':'Higher than yours, and it resets in '+end+', two years before yours.')
+      +(ahead?' It still comes out ahead over '+horizonTxt()+'.':' By '+horizonTxt()+' you\u2019d be behind.')}
+  if(/^fixed/.test(g)){
+    const lock=g==='fixed'?'Locks the rate for 30 years, so the Feb 2034 reset can\u2019t touch you.':'Paid off in '+termMonths(g)/12+' years at '+chg+'.';
+    if(ahead)return lock+' It comes out ahead even before the reset.';
+    return lock+' Today it costs more than it saves'+(d>0?': the rate is '+d.toFixed(3).replace(/0$/,'')+'% above yours.':'.')+(g==='fixed'?' Worth it only if you expect rates far higher in 2034.':'')}
+  if(ahead)return 'Comes out ahead: '+chg+(r.be?' and pays back in '+r.be+' months.':'.');
+  if(d>=0)return 'The rate is '+d.toFixed(3).replace(/0$/,'')+'% above yours, so it never pays back.';
+  return 'Lower rate, but the '+money(r.cost)+' in costs takes longer than '+horizonTxt()+' to win back.'}
+function best(rows){
+  const out=LANES.map(([g,name])=>{const rs=rows.filter(r=>r.g===g).sort((a,b)=>b.net-a.net),r=rs[0];
+    if(!r)return '<tr class="none"><th scope="row">'+name+'</th><td colspan="5">No lender posted one in the last two weeks.'+(g==='fixed25'?' Fremont Bank offers it; ask for a quote.':'')+'</td></tr>';
+    const pi=r.newPI-r.oldPI,pts=r.q.points_pct?(r.q.points_pct>0?' + '+r.q.points_pct.toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+' pts':' with a credit'):'';
+    return '<tr><th scope="row">'+name+'</th><td><span class="ln">'+esc(r.q.lender)+'</span><span class="sub">'+pct(r.q.rate)+esc(pts)+', posted '+day(r.q.date)+'</span></td>'
+      +'<td class="r">'+money(r.cost)+'</td><td class="r">'+money(r.newPI)+'<span class="sub '+(pi<-0.5?'neg':'')+'">'+(Math.abs(pi)<1?'Same as now':(pi>0?'+':'−')+money(Math.abs(pi)))+'</span></td>'
+      +'<td>'+(r.be===null?'Never':r.be+' months')+'</td><td class="r '+(r.net>0?'neg':'pos')+'">'+money(r.net)+'</td></tr>'
+      +'<tr class="why"><td></td><td colspan="5">'+why(r)+'</td></tr>'});
+  $('#best tbody').innerHTML=out.join('');
+  $('#bestNote').textContent='New P&I is the monthly principal and interest on what you\u2019d still owe; the small number is the change from your '+money(L.pi,2)+'. Net is over '+horizonTxt()+' if you refinance in '+ymStr(S.refi)+'.'}
+function directory(){
+  const dir=D.directory||[],ask=dir.filter(x=>x.status==='ask'),posted=dir.filter(x=>x.status==='posted');
+  const li=x=>'<li><span class="ln">'+esc(x.lender)+'</span> <span class="kd">'+esc(x.kind)+'</span><span class="sub">'+esc(x.note)+'</span></li>';
+  $('#dirAsk').innerHTML=ask.map(li).join('');$('#dirPosted').innerHTML=posted.map(li).join('');
+  const skip=dir.filter(x=>x.status==='skip').map(x=>x.lender+' ('+x.note.replace(/\.$/,'').toLowerCase()+')');
+  $('#whoLede').textContent=dir.length+' lenders on the last check: '+posted.length+' post rates anyone can read, '+ask.length+' give a price only on a quote. Your own banks come first.'+(skip.length?' Skipped: '+skip.join(', ')+'.':'')}
 
 /* ---- chart: best posted rate by day ---- */
 function series(){
@@ -210,6 +244,7 @@ function bind(){
   const num=(el,f)=>el.addEventListener('input',()=>{const v=parseFloat(el.value);if(isFinite(v)&&v>=0){el.removeAttribute('aria-invalid');f(v);all()}else el.setAttribute('aria-invalid','true')});
   num(th,v=>S.third=v);num(hz,v=>S.horizon=Math.min(360,Math.max(1,Math.round(v*12))));num(rs,v=>S.reset=v);
   rm.addEventListener('change',()=>{S.refi=+rm.value;all()});
+  const have=new Set(current().map(q=>group(q.product)));document.querySelectorAll('#grp button').forEach(b=>{if(b.dataset.g!=='all'&&!have.has(b.dataset.g))b.hidden=true});
   document.querySelectorAll('#grp button').forEach(b=>b.addEventListener('click',()=>{S.group=b.dataset.g;document.querySelectorAll('#grp button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));table()}));
   document.querySelectorAll('.qt thead th[data-k] button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentNode.dataset.k;S.dir=S.sort===k?-S.dir:1;S.sort=k;table()}));
   let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{chart();ruler(lastRows)},120)})}
@@ -223,5 +258,5 @@ $('#theme').addEventListener('click',()=>{const m=mode(),n=m==='system'?(dark()?
 paint();
 
 $('#stamp').textContent='Rates last checked '+new Date(D.updated).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT. Posted rates are each lender\u2019s public sample, not a quote for your loan.';
-bind();log();all();
+bind();log();directory();all();
 })();

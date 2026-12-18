@@ -41,12 +41,21 @@
     <p class="foot" id="takeNote"></p>
   </section>
 
+  <section class="sec" aria-labelledby="h-best">
+    <h2 id="h-best">The best refinance for each kind of loan</h2>
+    <p class="lede">For each kind of loan, the posted rate that leaves you furthest ahead over the years you plan to keep it, with what it costs and why it does or doesn't make sense.</p>
+    <div class="tx"><table class="best" id="best">
+      <thead><tr><th scope="col">Kind of loan</th><th scope="col">Best posted</th><th scope="col" class="r">Costs</th><th scope="col" class="r">New P&amp;I</th><th scope="col">Pays back</th><th scope="col" class="r">Net</th></tr></thead>
+      <tbody></tbody></table></div>
+    <p class="foot" id="bestNote"></p>
+  </section>
+
   <section class="sec" aria-labelledby="h-now">
     <h2 id="h-now">Every posted rate, worked out for your loan</h2>
     <p class="lede">Each lender's newest public rate from the last two weeks, applied to what you'd still owe in the month you refinance. A green net means you'd come out ahead. For a 15-, 20- or 25-year loan with a higher payment, the math puts the same extra amount toward your current loan too, so the net shows the rate difference alone.</p>
     <div class="ctl">
       <div class="fld kind"><span>Kind of loan</span><div class="seg" id="grp" role="group" aria-label="Kind of loan">
-        <button type="button" data-g="all" aria-pressed="true">All</button><button type="button" data-g="arm7" aria-pressed="false">7-year ARM</button><button type="button" data-g="arm10" aria-pressed="false">10-year ARM</button><button type="button" data-g="arm5" aria-pressed="false">5-year ARM</button><button type="button" data-g="fixed" aria-pressed="false">30-year fixed</button><button type="button" data-g="fixed20" aria-pressed="false">20-year fixed</button><button type="button" data-g="fixed15" aria-pressed="false">15-year fixed</button></div></div>
+        <button type="button" data-g="all" aria-pressed="true">All</button><button type="button" data-g="arm10" aria-pressed="false">10-year ARM</button><button type="button" data-g="arm7" aria-pressed="false">7-year ARM</button><button type="button" data-g="arm5" aria-pressed="false">5-year ARM</button><button type="button" data-g="fixed" aria-pressed="false">30-year fixed</button><button type="button" data-g="fixed25" aria-pressed="false">25-year fixed</button><button type="button" data-g="fixed20" aria-pressed="false">20-year fixed</button><button type="button" data-g="fixed15" aria-pressed="false">15-year fixed</button></div></div>
       <label class="fld">Refinance in<select id="refi"></select></label>
       <label class="fld">Third-party costs ($)<input id="third" type="number" inputmode="numeric" min="0" step="100" aria-describedby="h-third"></label>
       <label class="fld">Keep it for (years)<input id="horizon" type="number" inputmode="decimal" min="1" max="30" step="1"></label>
@@ -58,6 +67,15 @@
     <p class="foot" id="h-third">Total costs are points, the lender's own fees and third-party costs (title, escrow, appraisal, recording). SoFi's own fee is $0 until Dec 31, 2027; other lenders' fees come from what they charged on your purchase quotes. P&amp;I change is the new monthly payment minus your $5,000.88. A new 30-year loan restarts the clock, so part of any drop comes from that. Net counts what you'd pay and what you'd still owe at the end, so restarting the clock doesn't look like free money.</p>
   </section>
 
+  <section class="sec" aria-labelledby="h-who">
+    <h2 id="h-who">Lenders checked</h2>
+    <p class="lede" id="whoLede"></p>
+    <div class="who">
+      <div><h3>Ask for a quote</h3><ul class="dir" id="dirAsk"></ul></div>
+      <div><h3>Posted rates</h3><ul class="dir" id="dirPosted"></ul></div>
+    </div>
+  </section>
+
   <section class="sec" aria-labelledby="h-chart">
     <h2 id="h-chart">How rates have moved</h2>
     <p class="lede">The lowest no-points rate posted each day, against your rate and the line where a refinance pays back in about two years.</p>
@@ -67,7 +85,7 @@
   <section class="sec" aria-labelledby="h-notes">
     <h2 id="h-notes">How to read this</h2>
     <div class="notes">
-      <p>Posted rates are each lender's public sample for a made-up borrower. Your real price depends on your balance, credit and the home's value, so a good posted rate means it's time to ask for a real quote, not time to refinance.</p>
+      <p>Your $835,000 balance is under 2027's conforming limit of $855,400, so a refinance next year prices as a regular conforming loan, not a jumbo. Posted rates are each lender's public sample for a made-up borrower. Your real price depends on your balance, credit and the home's value, so a good posted rate means it's time to ask for a real quote, not time to refinance.</p>
       <p>Start with SoFi. It charges no fee of its own on a refinance through Dec 31, 2027, it keeps servicing your loan, and there's no prepayment penalty. Send Jake the best outside quote and ask him to match it.</p>
       <p>About a quarter point lower is where it starts to pay. With SoFi's free refinance, a 7/6 ARM at about 5.74% pays back in about two years, and about 5.49% in about one. At another lender, add about a year.</p>
       <p>A fixed loan buys certainty. Your rate can start changing in Feb 2034, up to 10.99%. A 30-year fixed near your rate would remove that risk, and the table shows what that costs today.</p>
