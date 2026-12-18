@@ -1,0 +1,112 @@
+/* Rates page (owner only): refinance watch for the Briarberry loan. Sits on src/shared/base.css. */
+:root{--s1:#2f6fd0;--s2:#b0700e;--sM:var(--muted)}
+:root[data-theme="dark"]{--s1:#5f98e8;--s2:#c88a2a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s1:#5f98e8;--s2:#c88a2a}}
+body{min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
+
+/* app bar */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{height:56px;display:flex;align-items:center;gap:6px}
+.back{display:inline-flex;align-items:center;gap:10px;color:var(--ink);font:600 20px/1.05 var(--fd);letter-spacing:-.01em;min-height:40px;padding-right:8px}
+.back:hover{text-decoration:none;color:var(--accent)}
+.back .mk{width:32px;height:32px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;flex:none}
+.back small{display:block;font:500 12.5px/1.2 var(--f);color:var(--muted);margin-top:3px;letter-spacing:0}
+.sp{flex:1}
+.view{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:var(--accentSoft);color:var(--accent);font-size:13px;font-weight:600}
+.rbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--ink);font:600 14px/1 var(--f);cursor:pointer;white-space:nowrap}
+.rbtn:hover{background:var(--bg3);text-decoration:none}
+.rbtn.icon{width:38px;padding:0}
+.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* heading and verdict */
+.head{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+.head h1{font-size:clamp(34px,4.6vw,56px);font-weight:500;line-height:1;letter-spacing:-.03em;margin:0}
+.verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;margin:20px 0 0;max-width:78ch}
+.verdict .badge{height:28px;padding:0 12px;font-size:14px}
+.verdict p{margin:0;font-size:17.5px;line-height:1.45;color:var(--ink);flex:1 1 32ch}
+.stamp{margin:12px 0 0;color:var(--muted);font-size:13.5px}
+
+/* loan facts */
+.facts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.facts li{padding:16px 14px 16px 0;min-width:0}
+.facts li+li{padding-left:14px;border-left:1px solid var(--line)}
+.facts b{display:block;font:500 clamp(20px,2vw,26px)/1.1 var(--fd);letter-spacing:-.01em}
+.facts span{display:block;font-size:13px;color:var(--muted);margin-top:3px;line-height:1.3}
+
+section{padding:36px 0 8px}
+section>h2{font-size:26px;font-weight:500;margin:0 0 6px;letter-spacing:-.015em}
+.lede{margin:0 0 18px;color:var(--ink2);max-width:72ch}
+
+/* what it would take */
+.take{width:100%;border-collapse:collapse;font-size:15px}
+.take th,.take td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.take th:first-child,.take td:first-child{text-align:left;padding-left:0}
+.take thead th{font-size:13px;font-weight:600;color:var(--muted);border-bottom:1.5px solid var(--ink)}
+.take td b{font-weight:700}
+.pay{display:inline-block;min-width:7.5ch}
+.pay.g{color:var(--good);font-weight:600}
+.pay.w{color:var(--warn);font-weight:600}
+
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 18px;margin:0 0 16px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--ink2)}
+.fld input,.fld select{height:38px;border:1px solid var(--line2);border-radius:var(--r1);background:var(--surface);padding:0 10px;font-size:15px;font-weight:500;color:var(--ink);min-width:0}
+.fld input{width:10ch}
+.fld input:hover,.fld select:hover{border-color:var(--muted)}
+.fld input:focus-visible,.fld select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fld .hint{font-weight:400;color:var(--muted);font-size:12.5px}
+.seg{flex-wrap:wrap}
+
+/* quotes table */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface)}
+.qt{width:100%;border-collapse:collapse;font-size:14.5px;min-width:860px}
+.qt th,.qt td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+.qt th:first-child,.qt td:first-child{text-align:left}
+.qt thead th{position:sticky;top:0;background:var(--bg2);font-size:12.5px;font-weight:600;color:var(--ink2)}
+.qt thead th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.qt thead th button:hover{color:var(--ink)}
+.qt thead th button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.qt thead th[aria-sort] button::after{content:"";width:0;height:0;border:4px solid transparent;border-top-color:currentColor;transform:translateY(2px)}
+.qt thead th[aria-sort="ascending"] button::after{border-top-color:transparent;border-bottom-color:currentColor;transform:translateY(-2px)}
+.qt tbody tr:last-child td{border-bottom:0}
+.qt tbody tr:hover td{background:var(--bg2)}
+.qt .ln{font-weight:600}
+.qt .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400;white-space:normal;max-width:34ch;margin-top:2px}
+.qt .neg{color:var(--good);font-weight:600}
+.qt .pos{color:var(--bad)}
+.qt td.r{font-weight:700}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.foot{margin:10px 0 0;color:var(--muted);font-size:13px;max-width:90ch}
+
+/* chart */
+.chart{position:relative;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);padding:16px 12px 8px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:13.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:18px;height:0;border-top:2px solid var(--c)}
+.legend i.d{border-top-style:dashed}
+.ax text{fill:var(--muted);font-size:12px;font-family:var(--f)}
+.ax line{stroke:var(--line)}
+.tip{position:absolute;pointer-events:none;background:var(--raise);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh2);padding:8px 10px;font-size:13px;line-height:1.45;min-width:180px;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s var(--ease)}
+.tip.on{opacity:1;transform:none}
+.tip b{display:block;font-weight:700;margin-bottom:2px}
+.tip span{display:flex;justify-content:space-between;gap:12px}
+.tip i{display:inline-block;width:10px;height:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+
+/* notes and log */
+.notes{columns:2 360px;column-gap:40px;margin:0;padding:0;list-style:none;color:var(--ink2)}
+.notes li{break-inside:avoid;margin:0 0 14px;padding-left:16px;position:relative}
+.notes li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--line2)}
+.notes b{color:var(--ink)}
+.log{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.log li{display:grid;grid-template-columns:11ch 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.log time{color:var(--muted);font-weight:600}
+.log small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.end{padding:28px 0 48px;color:var(--muted);font-size:13px}
+
+@media (max-width:900px){.facts{grid-template-columns:repeat(3,minmax(0,1fr))}.facts li:nth-child(4){border-left:0;padding-left:0}.facts li:nth-child(n+4){border-top:1px solid var(--line)}}
+@media (max-width:560px){.take .x{display:none}.ctl{display:grid;grid-template-columns:1fr 1fr}.ctl .kind{grid-column:1/-1}.fld input,.fld select{width:100%}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts li{border-left:0!important;padding-left:0!important}.facts li:nth-child(n+3){border-top:1px solid var(--line)}
+  .back span.t small{display:none}.view{display:none}.head{padding-top:28px}.take{font-size:14px}.take th,.take td{padding:9px 6px}}
+@media (prefers-reduced-motion:reduce){.tip{transition:none}}
