@@ -14,14 +14,14 @@ const ymStr=n=>MON[n%12]+' '+Math.floor(n/12);
 
 /* ---- product groups ---- */
 function group(p){p=p.toLowerCase();
-  if(/fixed/.test(p))return 'fixed';
+  if(/fixed/.test(p)){const m=p.match(/(\d+)\s*-?\s*(yr|year)/);const t=m?+m[1]:30;return t===30?'fixed':'fixed'+t}
   if(/\b10\//.test(p))return 'arm10';
   if(/\b7\//.test(p))return 'arm7';
   if(/\b5\//.test(p))return 'arm5';
   return 'other'}
-const GROUPS={arm7:'7-year ARM',arm10:'10-year ARM',fixed:'30-year fixed',arm5:'5-year ARM',other:'Unclear'};
-const fixedMonths=g=>g==='arm7'?84:g==='arm10'?120:g==='arm5'?60:360;
-
+const GROUPS={arm7:'7-year ARM',arm10:'10-year ARM',arm5:'5-year ARM',fixed:'30-year fixed',fixed25:'25-year fixed',fixed20:'20-year fixed',fixed15:'15-year fixed',other:'Unclear'};
+const termMonths=g=>/^fixed\d+$/.test(g)?+g.slice(5)*12:360;
+const fixedMonths=g=>g==='arm7'?84:g==='arm10'?120:g==='arm5'?60:termMonths(g);
 /* ---- loan math ---- */
 const pmt=(bal,ratePct,n)=>{const r=ratePct/1200;return r?bal*r/(1-Math.pow(1+r,-n)):bal/n};
 /* month-by-month schedule: fixed rate for fixedM payments, then resetPct, re-amortized; returns arrays */
@@ -30,7 +30,7 @@ function schedule(bal,ratePct,n,fixedM,resetPct,months,startPaid){
   for(let i=1;i<=months;i++){
     const life=startPaid+i; // payment number in this loan's life
     if(life===fixedM+1&&fixedM<n){rate=Math.min(Math.max(resetPct,L.floor),ratePct+5,L.max);p=pmt(b,rate,n-fixedM)}
-    if(b<=0){pay.push(0);balA.push(0);continue}
+    if(b<=0||life>n){pay.push(0);balA.push(0);continue}
     const int=b*rate/1200;let pr=p-int;if(pr>b)pr=b;b-=pr;pay.push(int+pr);balA.push(b)}
   return {pay,bal:balA}}
 function oldBalance(k){let b=L.amount;const r=L.rate/1200,p=pmt(L.amount,L.rate,360);for(let i=0;i<k;i++)b-=p-b*r;return b}
@@ -49,18 +49,21 @@ function lenderFee(name,whenN){
 function compare(q){
   const paid=Math.max(0,S.refi-firstPay),bal=oldBalance(paid),H=S.horizon,g=group(q.product);
   const pts=(q.points_pct||0)*bal/100,fee=lenderFee(q.lender,S.refi),cost=pts+fee+S.third;
-  const old=scheduleOld(paid,360);
-  const nw=schedule(bal,q.rate,360,fixedMonths(g),S.reset,360,0);
+  const n=termMonths(g),nw=schedule(bal,q.rate,n,fixedMonths(g),S.reset,360,0);
+  // a shorter loan's higher payment pays the balance down faster; give the current loan the same extra
+  // payment (it has no prepayment penalty) so the comparison is the rate alone, not forced saving
+  const extra=Math.max(0,pmt(bal,q.rate,n)-pmt(L.amount,L.rate,360));
+  const old=scheduleOld(paid,360,extra);
   let cum=-cost,be=null,atH=0;
   for(let m=0;m<360;m++){cum+=old.pay[m]-nw.pay[m];const net=cum+(old.bal[m]-nw.bal[m]);if(be===null&&net>=0)be=m+1;if(m===H-1)atH=net}
-  return {q,g,bal,cost,pts,fee,newPI:pmt(bal,q.rate,360),oldPI:pmt(L.amount,L.rate,360),be,net:atH,saveMo:bal*(L.rate-q.rate)/1200}}
-function scheduleOld(paid,months){
+  return {q,g,bal,cost,pts,fee,newPI:pmt(bal,q.rate,n),oldPI:pmt(L.amount,L.rate,360),be,net:atH,saveMo:bal*(L.rate-q.rate)/1200}}
+function scheduleOld(paid,months,extra){extra=extra||0;
   // continue the current loan from payment number paid+1
   const pay=[],balA=[];let b=oldBalance(paid),rate=L.rate,p=pmt(L.amount,L.rate,360);
   for(let i=1;i<=months;i++){const life=paid+i;
     if(life===L.fixed_months+1){rate=Math.min(Math.max(S.reset,L.floor),L.rate+5,L.max);p=pmt(b,rate,360-L.fixed_months)}
     if(b<=0||life>360){pay.push(0);balA.push(0);continue}
-    const int=b*rate/1200;let pr=p-int;if(pr>b)pr=b;b-=pr;pay.push(int+pr);balA.push(b)}
+    const int=b*rate/1200;let pr=p+extra-int;if(pr>b)pr=b;b-=pr;pay.push(int+pr);balA.push(b)}
   return {pay,bal:balA}}
 
 /* ---- which quotes count as "now" ---- */
@@ -76,27 +79,68 @@ function current(){const m=new Map(),latest={};
 /* ---- verdict ---- */
 function verdict(rows){
   const good=rows.filter(r=>r.g!=='arm5'&&r.g!=='other');
-  const best=good.filter(r=>r.be!==null).sort((a,b)=>a.be-b.be)[0];
+  const best=good.filter(r=>r.be!==null&&r.net>0).sort((a,b)=>a.be-b.be)[0];
   const arm=good.filter(r=>r.g==='arm7'&&(r.q.points_pct||0)<=0.2).sort((a,b)=>a.q.rate-b.q.rate)[0];
-  let cls='',lab='Not yet',txt;
-  const armTxt=arm?'The lowest posted 7-year ARM without points is '+esc(arm.q.lender)+' at '+pct(arm.q.rate)+', '+(arm.q.rate>=L.rate?(arm.q.rate-L.rate).toFixed(2)+'% above':'only '+(L.rate-arm.q.rate).toFixed(2)+'% below')+' your '+pct(L.rate)+'.':'No 7-year ARM was posted in the last two weeks.';
-  if(best&&best.be<=24&&best.net>0){cls='good';lab='Worth a call';txt='A posted rate would pay back its costs in '+best.be+' months: '+esc(best.q.lender)+' '+esc(best.q.product)+' at '+pct(best.q.rate)+'. Ask Jake at SoFi to match it with the no-fee refinance. '+armTxt}
-  else if(best&&best.be<=48&&best.net>0){cls='warn';lab='Getting close';txt='The best posted rate would take '+best.be+' months to pay back ('+esc(best.q.lender)+' '+esc(best.q.product)+' at '+pct(best.q.rate)+'). Worth watching. '+armTxt}
-  else txt='Nothing posted right now beats your loan after costs. '+armTxt+' A refinance starts to pay off at about '+pct(L.rate-0.25)+' (about 2 years to pay back with SoFi\u2019s no-fee refinance).';
-  return {cls,lab,txt}}
+  const gap=arm?arm.q.rate-L.rate:null;
+  const armTxt=!arm?'No lender posted a 7-year ARM in the last two weeks.'
+    :'The lowest 7-year ARM without points is '+esc(arm.q.lender)+' at '+pct(arm.q.rate)+(Math.abs(gap)<0.005?', the same as yours.':gap>0?', '+gap.toFixed(2)+'% above yours.':', '+(-gap).toFixed(2)+'% below yours.');
+  if(best&&best.be<=24)return {cls:'good',h:'Worth a call. '+esc(best.q.lender)+' would pay back in '+best.be+' months.',
+    why:esc(best.q.lender)+'\u2019s '+esc(best.q.product)+' at '+pct(best.q.rate)+' covers its costs in '+best.be+' months. Ask Jake at SoFi to match it with the free refinance. '+armTxt};
+  if(best&&best.be<=48)return {cls:'warn',h:'Getting close. The best rate would take '+best.be+' months to pay back.',
+    why:esc(best.q.lender)+'\u2019s '+esc(best.q.product)+' at '+pct(best.q.rate)+' would pay for itself, but slowly. '+armTxt};
+  return {cls:'',h:'Not yet. Nothing posted beats '+pct(L.rate)+' after costs.',
+    why:armTxt+' It starts to pay at about '+pct(L.rate-0.25)+', which covers SoFi\u2019s free refinance in about two years.'}}
 
 /* ---- render ---- */
 function facts(){
-  const k=Math.max(0,S.refi-firstPay);
-  const items=[[pct(L.rate),L.lender+' '+L.product],[money(L.amount),'Loan amount'],[money(L.pi,2),'Monthly principal and interest'],
-    [ymStr(ym(L.first_change)),'First rate change (payment 85)'],[pct(S.reset),'Reset rate if '+L.index.replace('30-day average ','')+' stayed at '+(lastSofr?lastSofr.value.toFixed(2)+'%':'today')+' (+'+L.margin+'%)'],
-    [day(L.perk_until),'Last day for SoFi\u2019s no-fee refinance']];
-  $('#facts').innerHTML=items.map(i=>'<li><b>'+esc(i[0])+'</b><span>'+esc(i[1])+'</span></li>').join('')}
+  const items=[['Lender and loan',L.lender+' '+L.product+', '+pct(L.rate)],['Amount',money(L.amount)],['Principal and interest',money(L.pi,2)+' a month'],
+    ['First rate change',ymStr(ym(L.first_change))+' (payment 85)'],['Reset rate today',pct(S.reset)+' (SOFR '+(lastSofr?lastSofr.value.toFixed(2)+'%':'')+' + '+L.margin+'%)'],
+    ['Free SoFi refinance until',day(L.perk_until)]];
+  $('#facts').innerHTML=items.map(i=>'<div><dt>'+esc(i[0])+'</dt><dd>'+esc(i[1])+'</dd></div>').join('')}
+
+/* ---- the rate ruler: where every posted rate sits against yours ---- */
+const LANES=[['arm7','7-year ARM'],['arm10','10-year ARM'],['arm5','5-year ARM'],['fixed','30-year fixed'],['fixed25','25-year fixed'],['fixed20','20-year fixed'],['fixed15','15-year fixed']];
+function ruler(rows){
+  const box=$('#rbox'),W=Math.max(300,box.clientWidth),narrow=W<620;
+  const pts=rows.filter(r=>(r.q.points_pct||0)<=0.2&&r.g!=='other');
+  const lanes=LANES.filter(l=>pts.some(r=>r.g===l[0]));
+  const mk=D.market.length?D.market[D.market.length-1]:null;
+  const vals=pts.map(r=>r.q.rate).concat([L.rate,L.rate-0.5]);if(mk&&mk.arm76)vals.push(mk.arm76);
+  const lo=Math.floor((Math.min(...vals)-0.1)*4)/4,hi=Math.ceil((Math.max(...vals)+0.1)*4)/4;
+  const pl=narrow?12:118,pr=14,top=narrow?34:30,lh=narrow?50:40,H=top+lanes.length*lh+30;
+  const x=v=>pl+(v-lo)/(hi-lo)*(W-pl-pr);
+  let g='';
+  // zones: pays back within about a year / two years
+  const z1=x(L.rate-0.5),z2=x(L.rate-0.25),zy=top-10,zh=lanes.length*lh+10;
+  g+='<rect x="'+x(lo)+'" y="'+zy+'" width="'+Math.max(0,z1-x(lo))+'" height="'+zh+'" fill="var(--goodSoft)"/>';
+  g+='<rect x="'+z1+'" y="'+zy+'" width="'+(z2-z1)+'" height="'+zh+'" fill="var(--goodSoft)" opacity=".55"/>';
+  g+='<text x="'+(z2-6)+'" y="'+(zy-6)+'" text-anchor="end" class="zl">'+(narrow?'Pays in 2 yrs':'Pays back within 2 years')+'</text>';
+  // scale
+  for(let v=lo;v<=hi+1e-9;v+=0.25){const major=Math.abs(v*2-Math.round(v*2))<1e-9;
+    g+='<line x1="'+x(v)+'" x2="'+x(v)+'" y1="'+(top+lanes.length*lh-4)+'" y2="'+(top+lanes.length*lh+(major?4:1))+'" stroke="var(--line2)"/>';
+    if(major||!narrow)g+='<text x="'+x(v)+'" y="'+(top+lanes.length*lh+18)+'" text-anchor="middle" class="tk">'+v.toFixed(2)+'%</text>'}
+  // lanes
+  lanes.forEach((l,i)=>{const y=top+i*lh+lh/2-(narrow?4:0);
+    g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/>';
+    g+=narrow?'<text x="'+pl+'" y="'+(y-12)+'" class="ln">'+l[1]+'</text>':'<text x="'+(pl-14)+'" y="'+(y+4)+'" text-anchor="end" class="ln">'+l[1]+'</text>';
+    const lane=pts.filter(r=>r.g===l[0]).sort((a,b)=>a.q.rate-b.q.rate);
+    if(l[0]==='arm7'&&mk&&mk.arm76){const mx=x(mk.arm76);g+='<path d="M'+mx+' '+(y-6)+'l6 6-6 6-6-6z" fill="none" stroke="var(--muted)" stroke-width="1.5" class="dot" tabindex="0" data-t="Market average 7/6 ARM: '+pct(mk.arm76)+' (Mortgage News Daily, '+day(mk.date)+')"/>'}
+    lane.forEach((r,j)=>{const best=j===0;
+      g+='<circle cx="'+x(r.q.rate)+'" cy="'+y+'" r="'+(best?6:5)+'" class="dot'+(best?' best':'')+'" tabindex="0" data-t="'+esc(r.q.lender)+', '+esc(r.q.product)+': '+pct(r.q.rate)+(r.be!==null&&r.net>0?', pays back in '+r.be+' months':'')+' (posted '+day(r.q.date)+')"/>'});
+    if(lane[0]&&!narrow){const r=lane[0],bx=x(r.q.rate);const right=bx<(W-pr)-140;g+='<text x="'+(right?bx+11:bx-11)+'" y="'+(y+19)+'" text-anchor="'+(right?'start':'end')+'" class="bl">'+esc(r.q.lender.replace(/ (Credit Union|FCU)$/,''))+' '+pct(r.q.rate)+'</text>'}});
+  // your rate
+  const yx=x(L.rate);
+  g+='<line x1="'+yx+'" x2="'+yx+'" y1="'+(top-16)+'" y2="'+(top+lanes.length*lh)+'" stroke="var(--ink)" stroke-width="2"/>';
+  g+='<text x="'+(yx+6)+'" y="'+(top-6)+'" class="you">Yours, '+pct(L.rate)+'</text>';
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Posted rates by kind of loan. Your rate is '+pct(L.rate)+'. The full list is in the table below.">'+g+'</svg><div class="tip" id="rtip" role="status"></div>';
+  const tip=$('#rtip');
+  box.querySelectorAll('.dot').forEach(d=>{const on=()=>{const r=box.getBoundingClientRect(),b=d.getBoundingClientRect();tip.textContent=d.dataset.t;tip.style.left=Math.min(Math.max(b.left-r.left-90,0),r.width-220)+'px';tip.style.top=(b.top-r.top+18)+'px';tip.classList.add('on')},off=()=>tip.classList.remove('on');
+    d.addEventListener('pointerenter',on);d.addEventListener('pointerleave',off);d.addEventListener('focus',on);d.addEventListener('blur',off)})}
 
 function take(){
   const drops=[0.25,0.5,0.75,1];const rows=drops.map(d=>{
     const a=compare({lender:'SoFi',product:'7/6 ARM',rate:L.rate-d,points_pct:0}),b=compare({lender:'Another lender',product:'7/6 ARM',rate:L.rate-d,points_pct:0});
-    return '<tr><td><b>'+pct(L.rate-d)+'</b> <span style="color:var(--muted)">('+d.toFixed(2)+'% lower)</span></td><td>'+money(a.saveMo)+'</td><td>'+payTxt(a.be)+'</td><td class="x">'+payTxt(b.be)+'</td><td class="x">'+money(a.net)+'</td></tr>'});
+    return '<tr><td><b>'+pct(L.rate-d)+'</b> <span class="dl">('+d.toFixed(2)+'% lower)</span></td><td>'+money(a.saveMo)+'</td><td>'+payTxt(a.be)+'</td><td class="x">'+payTxt(b.be)+'</td><td class="x">'+money(a.net)+'</td></tr>'});
   $('#take tbody').innerHTML=rows.join('');
   $('#takeNote').textContent='Costs: '+money(S.third)+' of title, escrow, appraisal and recording fees in both columns; another lender adds about $1,500 of its own fees. Net is over '+horizonTxt()+', if you refinance in '+ymStr(S.refi)+'.'}
 function payTxt(be){if(be===null)return '<span class="pay">Never</span>';const c=be<=24?'g':be<=48?'w':'';return '<span class="pay '+c+'">'+be+' months</span>'}
@@ -105,7 +149,7 @@ const horizonTxt=()=>S.horizon%12===0?(S.horizon/12)+' years':S.horizon+' months
 let lastRows=[];
 function table(){
   let rows=current().map(compare);lastRows=rows;
-  const v=verdict(rows);$('#verdict').innerHTML='<span class="badge '+v.cls+'">'+v.lab+'</span><p>'+v.txt+'</p>';
+  const v=verdict(rows);const hd=$('#headline');hd.innerHTML=v.h;hd.className=v.cls;$('#why').innerHTML=v.why;ruler(rows);
   if(S.group!=='all')rows=rows.filter(r=>r.g===S.group);
   const key={lender:r=>r.q.lender,product:r=>r.q.product,rate:r=>r.q.rate,cost:r=>r.cost,pi:r=>r.newPI,be:r=>r.be===null?1e9:r.be,net:r=>-r.net,date:r=>r.q.date}[S.sort];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*S.dir});
@@ -113,11 +157,11 @@ function table(){
   const tb=$('#qt tbody');
   if(!rows.length){tb.innerHTML='<tr><td colspan="9" class="empty">No posted rates for this kind of loan in the last two weeks. Try All.</td></tr>';return}
   tb.innerHTML=rows.map(r=>{const d=r.q.rate-L.rate,pi=r.newPI-r.oldPI;
-    const sub=[r.q.points_pct?(r.q.points_pct>0?r.q.points_pct.toFixed(3)+' points':'Credit of '+(-r.q.points_pct).toFixed(3)+' points'):'',r.q.note||''].filter(Boolean).join(' · ');
-    return '<tr><td><span class="ln">'+esc(r.q.lender)+'</span>'+(sub?'<span class="sub">'+esc(sub)+'</span>':'')+'</td><td style="text-align:left">'+esc(r.q.product)+'</td><td class="r">'+pct(r.q.rate)+'</td>'
-      +'<td class="'+(d<0?'neg':'pos')+'">'+(d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(3).replace(/0$/,'')+'%</td><td>'+money(r.cost)+'</td>'
-      +'<td class="'+(pi<0?'neg':'')+'">'+(pi>0?'+':pi<0?'−':'')+money(Math.abs(pi))+'</td><td>'+(r.be===null?'Never':r.be+' mo')+'</td>'
-      +'<td class="'+(r.net>0?'neg':'pos')+'">'+money(r.net)+'</td><td>'+day(r.q.date)+'</td></tr>'}).join('')}
+    const sub=[r.q.points_pct?(r.q.points_pct>0?r.q.points_pct.toFixed(3)+' points':'Credit of '+(-r.q.points_pct).toFixed(3)+' points'):'',r.q.note||''].filter(Boolean).join('. ');
+    return '<tr><td><span class="ln">'+esc(r.q.lender)+'</span><span class="mp">'+esc(r.q.product)+'</span>'+(sub?'<span class="sub">'+esc(sub)+'</span>':'')+'</td><td class="pr">'+esc(r.q.product)+'</td><td class="r">'+pct(r.q.rate)+'</td>'
+      +'<td class="c2 '+(d<0?'neg':'pos')+'">'+(d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(3).replace(/0$/,'')+'%</td><td class="c2">'+money(r.cost)+'</td>'
+      +'<td class="c2 '+(pi<0?'neg':'')+'">'+(pi>0?'+':pi<0?'−':'')+money(Math.abs(pi))+'</td><td>'+(r.be===null?'Never':r.be+' mo')+'</td>'
+      +'<td class="'+(r.net>0?'neg':'pos')+'">'+money(r.net)+'</td><td class="c2">'+day(r.q.date)+'</td></tr>'}).join('')}
 
 /* ---- chart: best posted rate by day ---- */
 function series(){
@@ -148,7 +192,7 @@ function chart(){
   const svg=box.querySelector('svg'),tip=$('#tip'),xh=$('#xh');
   const show=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width;let best=ds[0];ds.forEach(d=>{if(Math.abs(x(d)-sx)<Math.abs(x(best)-sx))best=d});
     xh.setAttribute('x1',x(best));xh.setAttribute('x2',x(best));xh.setAttribute('visibility','visible');
-    tip.innerHTML='<b>'+day(best)+'</b>'+S2.map(s=>{const p=s.pts.find(p=>p.d===best);return p?'<span><em style="font-style:normal"><i style="--c:'+s.c+'"></i>'+esc(s.id==='mnd'?'Market 7/6 ARM':(s.id==='arm7'?'7-yr ARM':'30-yr fixed')+(p.who?' · '+p.who:''))+'</em><strong>'+pct(p.v)+'</strong></span>':''}).join('')+'<span><em style="font-style:normal">Yours</em><strong>'+pct(L.rate)+'</strong></span>';
+    tip.innerHTML='<b>'+day(best)+'</b>'+S2.map(s=>{const p=s.pts.find(p=>p.d===best);return p?'<span><em style="font-style:normal"><i style="--c:'+s.c+'"></i>'+esc(s.id==='mnd'?'Market 7/6 ARM':(s.id==='arm7'?'7-yr ARM':'30-yr fixed')+(p.who?', '+p.who:''))+'</em><strong>'+pct(p.v)+'</strong></span>':''}).join('')+'<span><em style="font-style:normal">Yours</em><strong>'+pct(L.rate)+'</strong></span>';
     const px=x(best)*r.width/W;tip.style.left=Math.min(Math.max(px-90,0),r.width-200)+'px';tip.style.top='8px';tip.classList.add('on')};
   const hide=()=>{tip.classList.remove('on');xh.setAttribute('visibility','hidden')};
   const hit=$('#hit');hit.addEventListener('pointermove',show);hit.addEventListener('pointerdown',show);hit.addEventListener('pointerleave',hide)}
@@ -168,7 +212,7 @@ function bind(){
   rm.addEventListener('change',()=>{S.refi=+rm.value;all()});
   document.querySelectorAll('#grp button').forEach(b=>b.addEventListener('click',()=>{S.group=b.dataset.g;document.querySelectorAll('#grp button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));table()}));
   document.querySelectorAll('.qt thead th[data-k] button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentNode.dataset.k;S.dir=S.sort===k?-S.dir:1;S.sort=k;table()}));
-  let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(chart,120)})}
+  let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{chart();ruler(lastRows)},120)})}
 
 /* ---- theme toggle (same as the other pages; shared "hh-theme" setting) ---- */
 const IC={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',

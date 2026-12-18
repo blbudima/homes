@@ -13,8 +13,8 @@
    "check": {"sites": ["First Tech FCU", "..."], "note": "one or two plain sentences"}}
 points_pct is points as a percent of the loan (1 point = 1.0; a lender credit is negative). A quote for the same
 date, lender, product and rate replaces the old one. Product names: "7/6 ARM", "7/1 ARM", "10/6 ARM", "5/6 ARM",
-"30-yr fixed" (the page groups them by the number before the slash, or "fixed")."""
-import datetime, json, os, subprocess, sys, tempfile
+"30-yr fixed", "25-yr fixed", "20-yr fixed", "15-yr fixed" (the page groups ARMs by the number before the slash and fixed loans by term)."""
+import datetime, json, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENC = os.path.join(HERE, "rates.enc")
@@ -74,13 +74,21 @@ def pmt(bal, rate, n):
 
 def group(p):
     p = p.lower()
-    if "fixed" in p: return "fixed"
+    if "fixed" in p:
+        m = re.search(r"(\d+)\s*-?\s*(yr|year)", p)
+        t = int(m.group(1)) if m else 30
+        return "fixed" if t == 30 else "fixed%d" % t
     for g, k in (("arm10", "10/"), ("arm7", "7/"), ("arm5", "5/")):
         if k in p: return g
     return "other"
 
 
-FIXED = {"arm7": 84, "arm10": 120, "arm5": 60, "fixed": 360, "other": 360}
+def term(g):
+    return int(g[5:]) * 12 if re.fullmatch(r"fixed\d+", g) else 360
+
+
+def fixed_months(g):
+    return {"arm7": 84, "arm10": 120, "arm5": 60}.get(g, term(g))
 
 
 def ym(s):
@@ -88,17 +96,17 @@ def ym(s):
     return y * 12 + m - 1
 
 
-def run(bal, rate, n, fixed_m, reset, L, start_life=0, start_pay=None):
+def run(bal, rate, n, fixed_m, reset, L, start_life=0, start_pay=None, life_max=360, extra=0):
     pay, bals, b, p, r = [], [], bal, start_pay if start_pay else pmt(bal, rate, n), rate
     for i in range(1, 361):
         life = start_life + i
         if life == fixed_m + 1 and fixed_m < 360:
             r = min(max(reset, L["floor"]), rate + 5, L["max"])
             p = pmt(b, r, 360 - fixed_m)
-        if b <= 0 or life > 360:
+        if b <= 0 or life > life_max:
             pay.append(0); bals.append(0); continue
         it = b * r / 1200
-        pr = min(p - it, b)
+        pr = min(p + extra - it, b)
         b -= pr
         pay.append(it + pr); bals.append(b)
     return pay, bals
@@ -113,8 +121,11 @@ def compare(d, q, refi_n, third, horizon, reset):
         b -= pmt(L["amount"], L["rate"], 360) - b * L["rate"] / 1200
     fee = (0 if refi_n <= ym(L["perk_until"]) else 1495) if q["lender"] == "SoFi" else d["lender_fees"].get(q["lender"], 1500)
     cost = q.get("points_pct", 0) * b / 100 + fee + third
-    op, ob = run(b, L["rate"], 360, L["fixed_months"], reset, L, paid, pmt(L["amount"], L["rate"], 360))
-    np_, nb = run(b, q["rate"], 360, FIXED[group(q["product"])], reset, L)
+    g = group(q["product"])
+    # same extra payment on the current loan when the new one costs more a month (rate effect only)
+    extra = max(0, pmt(b, q["rate"], term(g)) - pmt(L["amount"], L["rate"], 360))
+    op, ob = run(b, L["rate"], 360, L["fixed_months"], reset, L, paid, pmt(L["amount"], L["rate"], 360), extra=extra)
+    np_, nb = run(b, q["rate"], term(g), fixed_months(g), reset, L, life_max=term(g))
     cum, be, net = -cost, None, 0
     for m in range(360):
         cum += op[m] - np_[m]
