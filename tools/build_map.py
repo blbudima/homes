@@ -23,7 +23,7 @@ PREF_ZIPS = ["95133", "95131", "95050", "95134", "95132"]
 PAGES = {"1255 Briarberry Ct": {"share": "briarberry.html", "owner": "briarberry-owner.html",
                                 "label": "Report and visits", "title": "Inspection report, visit videos and notes"}}
 # Which tab of the home page each visit opens, by the visit's date.
-VISIT_TAB = [(r"Dec 4", "#dec4"), (r"Dec 3", "#dec3"), (r"Dec 2", "#visit")]
+VISIT_TAB = [(r"Dec 22", "#dec22"), (r"Dec 4", "#dec4"), (r"Dec 3", "#dec3"), (r"Dec 2\b", "#visit")]
 
 
 def read(p):

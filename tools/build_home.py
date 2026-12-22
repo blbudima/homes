@@ -27,6 +27,7 @@ SVG = {
     "doc": '<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/>',
     "play": '<path d="M7 4.5v15l12-7.5z"/>',
     "wave": '<path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/>',
+    "check": '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M8.8 12.8l2.3 2.3 4.2-4.6"/>',
     "moon": '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
     "shield": '<path d="M12 3.5 19 6v5.5c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6z"/>',
     "ok": '<path d="M5 12.5 10 17l9-10"/>',
@@ -48,10 +49,10 @@ HOMES = {
         "addr": "1255 Briarberry Ct", "where": "San Jose 95131 · Berryessa, North-East San Jose",
         "listing": "https://www.redfin.com/CA/San-Jose/1255-Briarberry-Ct-95131/home/1103706",
         "lat": 37.378918, "lng": -121.8785429,
-        "status": ("Under contract", "Offer accepted Dec 6 · appraised at the contract price, as is (Dec 16) · loan cleared to close (Dec 17) · closing Dec 31 · listed at $1,299,888"),
+        "status": ("Under contract", "Offer accepted Dec 6 · appraised at the contract price, as is (Dec 16) · loan cleared to close (Dec 17) · walkthrough done Dec 22, a few fixes to go · closing Dec 31 · listed at $1,299,888"),
         "facts": [("3", "Beds"), ("2", "Baths"), ("1,310", "Sq ft, measured"), ("6,600", "Lot sq ft"), ("1985", "Built"), ("$0", "HOA")],
         "tabs": [("overview", "Overview", "home"), ("report", "Inspection", "doc"), ("visit", "Dec 2 visit", "play"),
-                 ("dec3", "Dec 3 visit", "wave"), ("dec4", "Dec 4 night", "moon"), ("ins", "Insurance and ground", "shield"),
+                 ("dec3", "Dec 3 visit", "wave"), ("dec4", "Dec 4 night", "moon"), ("dec22", "Dec 22 walkthrough", "check"), ("ins", "Insurance and ground", "shield"),
                  ("appraisal", "Appraisal", "tag"), ("fixit", "Fix-it plan", "wrench"), ("lot", "Lot and history", "fence"),
                  ("area", "Neighborhood", "pin"), ("closing", "Closing", "key", "own")],
         # map frame fit (svg = a * mercator + b), worked out from the liquefaction map's freeway lines
@@ -64,10 +65,12 @@ HOMES = {
 
 def overview(h, view="owner"):
     find = [
+        ("b", "warn", "Dec 22 walkthrough: three things to fix before closing",
+         "The kitchen sink leaks at the new disposal, one back window won't lock and the window screens are off. The trampoline is gone.", "dec22"),
         ("w", "warn", "Inspection: <span id=\"ovFlags\">several items</span> flagged",
          "Mostly age and wear: two Federal Pacific electric panels, a 1984 furnace, a 2010 water heater and no AC. Budget about $25,000–45,000 for those.", "report"),
-        ("b", "warn", "Found on the Dec 2 walk-through",
-         "Mold under the kitchen sink, a dead garbage disposal, water damage under the hall-bath vanity and some rotted fascia. Roughly $2,000–5,500 to fix.", "visit"),
+        ("w", "warn", "Found on the Dec 2 walk-through",
+         "Mold under the kitchen sink, a dead garbage disposal (since replaced), water damage under the hall-bath vanity and some rotted fascia. Roughly $2,000–5,500 to fix.", "visit"),
         ("g", "ok", "BART noise: quieter than feared",
          "On Dec 3, trains peaked at 46–48 dB in the primary bedroom, about as loud as a fan. At night on Dec 4 a train read 39–46 dB on the floor, for 10–15 seconds.", "dec3"),
         ("g", "ok", "No vibration to feel, and Lundy Ave didn't stand out",
@@ -92,8 +95,9 @@ def overview(h, view="owner"):
         ("done", "Dec 10–13", "Trampoline out, insurance bound", "The seller removed the backyard trampoline; the policy was bound on Dec 13.", "ins"),
         ("done", "Dec 16", "Appraisal report", "Value at the contract price, as is. Sketch, grades, comps and market charts are on the Appraisal tab.", "appraisal"),
         ("done", "Dec 17", "Loan cleared to close", "Underwriting signed off; only the closing step is left.", None),
-        ("next", "About Dec 22–24", "Closing Disclosure", "The final loan numbers, at least three business days before signing.", None),
-        ("next", "By about Dec 26", "Final walkthrough", "The Verification of Property form: the house is in the same condition as at the offer. At least five days before closing.", None),
+        ("done", "Dec 22", "Final walkthrough", "The trampoline is gone. The sink leak, one window lock and the screens still need fixing.", "dec22"),
+        ("next", "About Dec 23–24", "Closing Disclosure", "The final loan numbers, at least three business days before signing.", None),
+        ("next", "About Dec 28", "One last look", "Check that the leak, the window and the screens are fixed before signing.", "dec22"),
         ("next", "Dec 28–30", "Signing", "Loan papers signed with escrow.", None),
         ("next", "Dec 31", "Closing", "Escrow is set to close; keys when the deed records.", "closing"),
     ]
@@ -101,6 +105,7 @@ def overview(h, view="owner"):
              ("visit", "play", "Dec 2 visit", "The walk-through video, chapter by chapter, on a plan of the house."),
              ("dec3", "wave", "Dec 3 visit", "BART noise measured inside, second by second."),
              ("dec4", "moon", "Dec 4 night", "Night trains, vibration, Lundy Ave, and the national noise map."),
+             ("dec22", "check", "Dec 22 walkthrough", "What's fixed, what isn't, and photos of the sink leak and the window."),
              ("ins", "shield", "Insurance and ground", "What the policy covers and won't, and the liquefaction map."),
              ("appraisal", "tag", "Appraisal", "The value, the measured floor plan, the four comps, the market charts and every photo from the report."),
              ("fixit", "wrench", "Fix-it plan", "What to fix first, in what order, and roughly what it costs."),
@@ -112,7 +117,7 @@ def overview(h, view="owner"):
         tl = [(c, d, tt, p, None if go == "closing" else go) for c, d, tt, p, go in tl]
     x = ['<div id="tab-overview" class="tabp" role="tabpanel" aria-labelledby="tb-overview"><div class="ov"><div class="wrap">']
     x.append('<p class="ov-lead">Everything we learned about this house before buying it: the inspection report, three visits '
-             '(one at night), a BART noise study, the insurance, the earthquake ground map, the lender\'s appraisal, a fix-it plan and the neighborhood. Start here, then open any section.</p>')
+             '(one at night) and the final walkthrough, a BART noise study, the insurance, the earthquake ground map, the lender\'s appraisal, a fix-it plan and the neighborhood. Start here, then open any section.</p>')
     x.append('<div class="ov-grid"><div><h2>Findings at a glance</h2><ul class="ov-find">')
     for cls, ic, t, d, go in find:
         x.append('<li class="%s"><span class="dot">%s</span><div><b>%s</b><span>%s</span></div><a href="#%s" data-go="%s">Details</a></li>' % (cls, svg(ic), t, d, go, go))
