@@ -66,7 +66,7 @@ HOMES = {
 def overview(h, view="owner"):
     find = [
         ("b", "warn", "Dec 22 walkthrough: three things to fix before closing",
-         "The kitchen sink leaks at the new disposal, a bedroom window won't lock and the window screens are off. The trampoline is gone.", "dec22"),
+         "The kitchen sink leaks at the new disposal, a bedroom window won't lock and the window screens are off. The seller has agreed to fix the leak. The trampoline is gone.", "dec22"),
         ("w", "warn", "Inspection: <span id=\"ovFlags\">several items</span> flagged",
          "Mostly age and wear: two Federal Pacific electric panels, a 1984 furnace, a 2010 water heater and no AC. Budget about $25,000–45,000 for those.", "report"),
         ("w", "warn", "Found on the Dec 2 walk-through",
