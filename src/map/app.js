@@ -21,6 +21,7 @@ const P={
   sys:'<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
   lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
   eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
   filter:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   table:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/>',
@@ -132,13 +133,15 @@ $('#asof').textContent=CFG.asof?'Updated '+CFG.asof.replace(/,\s*\d{4}/,''):'';
   h+='<button type="button" class="btn mfilt" id="mfilt">'+ic('filter','sm')+'<span class="lbl">Filters</span><span class="n" id="mfn"></span></button>';
   for(const k in PAGES){const p=PAGES[k];h+='<a class="btn ghost hide-m" href="'+esc(p.href)+'" title="'+esc(p.title||k)+'">'+ic('play','sm')+'<span class="lbl">'+esc(k)+'</span></a>'}
   h+='<button type="button" class="btn ghost hide-m" id="guidebtn">'+ic('info','sm')+'<span class="lbl">How tiers work</span></button>';
-  h+=OWNER?'<span class="viewtag own hide-m" title="You see your private details">'+ic('eye','sm')+'Owner view</span><a class="btn ghost hide-m" href="rates.html" title="Refinance watch: rates against your loan">Rates</a><a class="btn ghost hide-m" href="'+esc(CFG.links&&CFG.links.share||'index.html')+'" title="Open the share view (what friends see)">Share view</a>'
+  h+=OWNER?'<span class="viewtag own hide-m" title="You see your private details">'+ic('eye','sm')+'Owner view</span><a class="btn ghost hide-m" href="rates.html" title="Refinance watch: rates against your loan">Rates</a><a class="btn ghost hide-m" href="bed.html" title="Mattress and bed frame: your top picks, prices and sales">Bed</a><a class="btn ghost hide-m" href="'+esc(CFG.links&&CFG.links.share||'index.html')+'" title="Open the share view (what friends see)">Share view</a>'
          :'<a class="btn ghost icon hide-m" href="'+esc(CFG.links&&CFG.links.owner||'owner.html')+'" title="Owner sign-in" aria-label="Owner sign-in">'+ic('lock')+'</a>';
+  if(OWNER)h+='<button type="button" class="btn ghost icon only-m" id="pagesbtn" aria-label="Other pages" title="Other pages">'+ic('menu')+'</button>';
   h+='<button type="button" class="btn ghost icon themebtn" id="themebtn"></button>';
   a.innerHTML=h;paintTheme();
   $('#themebtn').addEventListener('click',()=>{const m=themeMode();setTheme(m==='system'?(isDark()?'light':'dark'):m==='dark'?'light':'system')});
   $('#guidebtn').addEventListener('click',()=>openView('guide'));
   $('#mfilt').addEventListener('click',()=>openView('filters'));
+  if(OWNER)$('#pagesbtn').addEventListener('click',()=>openView('pages'));
 })();
 
 /* ---------- map ---------- */
@@ -467,7 +470,7 @@ function calcBind(h){const d=$('#cdown'),r=$('#crate'),o=$('#cbk');if(!d)return;
 function openView(v){S.mode=v;closePop();
   if(v==='list'){S.sel=null;markers.forEach(m=>{const el=m.getElement()&&m.getElement().querySelector('.mk');if(el)el.classList.remove('sel')});if(location.hash)history.replaceState(null,'',location.pathname+location.search);render();if(isPhone()&&panel.classList.contains('full'))sheetTo('half');return}
   if($('.split').classList.contains('wide')){$('.split').classList.remove('wide');setTimeout(()=>map.invalidateSize(),260)}
-  if(v==='guide')renderGuide();else if(v==='about')renderAbout();else if(v==='compare')renderCompare();else if(v==='filters')renderFiltersView();
+  if(v==='guide')renderGuide();else if(v==='about')renderAbout();else if(v==='compare')renderCompare();else if(v==='filters')renderFiltersView();else if(v==='pages')renderPages();
   if(isPhone())sheetTo('full')}
 function renderGuide(){const own=OWNER&&OC;
   const must=['Washer and dryer hook-ups','Air conditioning, or a practical way to add it','Listed in the price range'+(own?' ($500K to '+usdShort(OC.budget)+'; detached houses up to '+usdShort(OC.stretchMax||1.5e6)+' count as stretch)':''),'An HOA fee that earns its keep, with healthy reserves','Detached, or a townhome or condo with at most one neighbor','Two or more bedrooms plus a space for a home office','At least two toilets (1.5 baths or more)','A two-car garage'];
@@ -480,6 +483,11 @@ function renderGuide(){const own=OWNER&&OC;
     '<h4>The three tabs</h4><ul class="plain"><li><b>Homes:</b> all three assigned schools pass.</li><li><b>Elementary Only:</b> only the elementary school has to pass.</li><li><b>Any Schools:</b> schools don’t count. Each tab ranks its own homes from #01.</li></ul>'+
     '<h4>Price vs similar sales</h4><p style="font-size:13.5px">Each home is compared with the same kind of home sold nearby in the last 6 months, close to its size. In line means within 5% of what those sales suggest.</p>'+
     '<p style="margin-top:16px"><button type="button" class="btn" data-open="about">About this map</button></p></div></div></div>';bindSheet()}
+/* the other owner pages, for phones (on a computer they are links in the top bar) */
+function renderPages(){const L=[['bed.html','Mattress and bed','Your top picks, prices and sales'],['rates.html','Rates','Posted refinance rates against your loan']];
+  for(const k in PAGES)L.push([PAGES[k].href,k,PAGES[k].title||'']);
+  L.push([CFG.links&&CFG.links.share||'index.html','Share view','What friends see on the map']);
+  panel.innerHTML='<div class="pv">'+backBar('Other pages')+'<div class="pscroll"><ul class="pages">'+L.map(r=>'<li><a href="'+esc(r[0])+'"><b>'+esc(r[1])+'</b><span>'+esc(r[2])+'</span></a></li>').join('')+'</ul></div></div>';bindSheet()}
 function renderAbout(){panel.innerHTML='<div class="pv">'+backBar('About')+'<div class="pscroll"><div class="about"><h3>About this map</h3><p>'+H.length+' homes from a South Bay home search, each graded and ranked against one written set of rules. Data last updated '+esc(CFG.asof||'')+'.</p>'+
   '<h4>Where the numbers come from</h4><p>Listings, prices and history from Redfin, Zillow and MLSListings. Comparable sales are public Redfin sold-home records. School Scores blend five public sources. Satellite imagery from Esri; road and ZIP outlines from OpenStreetMap and the U.S. Census.</p>'+
   '<h4>Your location</h4><p>The target button shows where you are as a blue dot and measures distances. It stays on your device; it is only sent to the free OpenStreetMap routing service when you tap Drive time. Drive times don’t include traffic; Directions opens Google Maps, which does.</p>'+
