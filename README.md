@@ -12,6 +12,7 @@ Every page is encrypted (StatiCrypt, AES-256), so this repo only holds scrambled
 | `briarberry.html` | 1255 Briarberry Ct: inspection report, visit videos, noise study, insurance and ground map (share view) | share password |
 | `briarberry-owner.html` | The same page with everything | owner password |
 | `rates.html` | Refinance watch: posted lender rates against the Briarberry loan, with costs and pay-back months | owner password |
+| `bed.html` | Mattress and bed frame shortlist: the store visit, test scores, prices, sales and codes | owner password |
 
 The two passwords use separate "remember me" slots, so a phone can stay signed in to both.
 `briarberry-photos.html` and `briarberry-visit.html` are tiny redirects for old links.
@@ -40,6 +41,17 @@ HH_OWNER_PASSWORD=<owner password> tools/deploy_rates.sh                     # b
 
 The data (loan terms, every quote, the Mortgage News Daily index, SOFR and the check log) lives in `tools/rates.enc`,
 locked with the owner password. The page (`src/rates/`) does the math in the browser, so its inputs can be changed there.
+
+## Mattress and bed page (daily)
+
+```
+HH_OWNER_PASSWORD=<owner password> python3 tools/bed.py day /tmp/day.json    # merge the day's prices and sales (format in tools/bed.py)
+HH_OWNER_PASSWORD=<owner password> python3 tools/bed.py summary              # what changed and which sales end soon
+HH_OWNER_PASSWORD=<owner password> tools/deploy_bed.sh                       # build, lock as bed.html, push to main
+```
+
+The data lives in `tools/bed.enc` and the store photos in `tools/bed-photos.enc`, both locked with the owner password.
+The page is in `src/bed/`. Some of the sale codes belong to one person, so keep them out of commits and the share view.
 
 ## Where things live
 
