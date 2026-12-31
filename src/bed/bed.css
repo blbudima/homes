@@ -93,6 +93,13 @@ body{min-height:100vh}
 .tot th:first-child,.tot td:first-child{text-align:left;padding-left:0}
 .tot tbody th{font-weight:600}.tot tbody th small{display:block;font-weight:400;color:var(--ink2);font-size:14px;max-width:44ch}
 .tot .t{font-size:19px;font-weight:700}
+/* other review sites */
+.rev{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}
+.rev th,.rev td{padding:12px 20px 12px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.rev thead th{border-bottom:1.5px solid var(--ink);padding-top:0;font:600 16px/1.2 var(--fd)}
+.rev th:first-child{width:138px}
+.rev tbody th{font-weight:600}
+.rev .na{color:var(--muted)}
 
 /* frames */
 .fr{display:grid;grid-template-columns:330px minmax(0,1fr);gap:8px 40px;padding:30px 0;border-top:1px solid var(--line)}
@@ -179,6 +186,11 @@ body{min-height:100vh}
   .tot td{display:flex;justify-content:space-between}
   .tot td::before{content:attr(data-l);color:var(--ink2)}
   .tot tbody th{padding-bottom:8px}
+  .rev thead{display:none}.rev,.rev tbody,.rev tr,.rev th,.rev td{display:block}
+  .rev tr{padding:14px 0;border-bottom:1px solid var(--line)}
+  .rev th,.rev td{border:0;padding:0 0 8px}.rev th:first-child{width:auto;font-size:17px}
+  .rev td::before{content:attr(data-l);display:block;font-size:13.5px;color:var(--muted)}
+  .rev .na{display:none}
   .fr{grid-template-columns:1fr;gap:16px}
   .fr dl{grid-template-columns:78px minmax(0,1fr)}
   .fr .btn{width:100%}

@@ -18,7 +18,7 @@
   <button type="button" class="rbtn icon" id="theme"></button>
 </div></header>
 <div class="bar"><div class="wrap">
-  <nav class="jump" aria-label="On this page"><a href="#compare">Top three</a><a href="#frames">Frames</a><a href="#sales">Sales</a><a href="#tried">All tried</a><a href="#before">Before you buy</a></nav>
+  <nav class="jump" aria-label="On this page"><a href="#compare">Top three</a><a href="#reviews">Reviews</a><a href="#also">Others to try</a><a href="#frames">Frames</a><a href="#sales">Sales</a><a href="#tried">All tried</a><a href="#before">Before you buy</a></nav>
   <div class="seg" id="size" role="group" aria-label="Bed size"><button type="button" data-s="k" aria-pressed="true">King</button><button type="button" data-s="q" aria-pressed="false">Queen</button></div>
 </div></div>
 <main class="wrap">
@@ -35,13 +35,27 @@
 
   <section class="sec" id="compare" aria-labelledby="h-compare">
     <h2 id="h-compare">Your top three, and the one that came close</h2>
-    <p class="lede">The Glacier is here because you liked it in the store and it costs far less.</p>
+    <p class="lede">The Glacier Original is here because you liked it in the store and it costs far less.</p>
     <h3 id="h-shake">Will you wake up when {{partner}} gets into bed?</h3>
     <p class="lede">Picture a cup of water on your side of the bed. This is how hard it shakes when someone moves on the other side, measured by NapLab in meters per second squared. Shorter is calmer.</p>
     <div class="shake" id="shake"></div>
     <div class="seg pickm" id="pickm" role="group" aria-label="Mattress to show"></div>
     <div class="tx"><table class="cmp" id="cmp"></table></div>
-    <p class="foot">Scores are out of 10. NapLab tests each mattress with the same machines, so its scores can be compared. For the DreamCloud it tested the pillow-top version, which is thicker than the one you tried. RTINGS (rtings.com) and Sleep Foundation are quoted where they tested the same model.</p>
+    <p class="foot">Scores are out of 10. NapLab tests each mattress with the same machines, so its scores can be compared. For the DreamCloud it tested the pillow-top version, which is thicker than the one you tried.</p>
+  </section>
+
+  <section class="sec" id="reviews" aria-labelledby="h-reviews">
+    <h2 id="h-reviews">What other review sites say</h2>
+    <p class="lede">Five of these six sites tested the Purple, and cooling is its best result. None tested the exact DreamCloud you liked, only other versions, so read its scores as a rough guide. The Diamond has one small review.</p>
+    <div class="tx"><table class="rev" id="rev"></table></div>
+    <p class="foot">Scores are out of 10 unless it says otherwise. Each site uses its own scale, so compare across a row, not down a column. Consumer Reports keeps its scores for members.</p>
+  </section>
+
+  <section class="sec" id="also" aria-labelledby="h-also">
+    <h2 id="h-also">Others that suit a side sleeper</h2>
+    <p class="lede" id="alsoLede"></p>
+    <ul class="tried" id="alsolist"></ul>
+    <p class="foot">Movement is the same water cup test as above: lower is calmer, and about 8.8 is average.</p>
   </section>
 
   <section class="sec" id="total" aria-labelledby="h-total">
@@ -79,7 +93,7 @@
     <h2 id="h-log">Daily checks</h2>
     <ul class="log" id="log"></ul>
   </section>
-  <p class="end">Prices are before sales tax. The shortlist and the frames come from each seller's own page, and the rest from the store tags you photographed or NapLab's reviews. Test scores come from NapLab, RTINGS and Sleep Foundation, which may earn a commission when people buy through their links.</p>
+  <p class="end">Prices are before sales tax. The shortlist and the frames come from each seller's own page, and the rest from the store tags you photographed or NapLab's reviews. Most of the review sites may earn a commission when people buy through their links.</p>
 </main>
 <script>window.BED=/*DATA*/;window.BEDPH=/*PHOTOS*/;</script>
 <script>/*JS*/</script>
