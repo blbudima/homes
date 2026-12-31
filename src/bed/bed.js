@@ -14,7 +14,7 @@ const S={size:'k',sort:'take',on:null};
 try{const z=localStorage.getItem('hh-bed-size');if(z==='q'||z==='k')S.size=z}catch(e){}
 const word=()=>S.size==='k'?'king':'queen',price=o=>o&&o.price?o.price[S.size]:null,was=o=>o.price[S.size+'Was'];
 const top=D.mattresses.filter(m=>m.pick).sort((a,b)=>a.pick-b.pick);
-const best=top[0],glacier=byId.glacier,frame=D.frames.find(f=>f.pick===1),step=D.frames.find(f=>f.pick===2);
+const best=top[0],glacier=byId.glacier,apex=byId.apex,frame=D.frames.find(f=>f.pick===1),step=D.frames.find(f=>f.pick===2);
 S.on=best.id;
 const live=D.deals.filter(d=>!d.ends||ymd(d.ends)>=today());
 const left=d=>Math.round((ymd(d.ends)-today())/864e5);
@@ -25,8 +25,8 @@ const BEDI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6.5A2.5 
 /* ---- verdict ---- */
 function head(){
   const p=price(best),over=p-D.budget,g=price(glacier);
-  $('#why').textContent='You liked its plush feel, it calms movement better than most mattresses, and it has none of the grid {{partner}} dislikes in the Purple. A '+word()+' is '+usd(p)+(over>0?', which is '+usd(over)+' over the '+usd(D.budget)+' you gave NapLab':', inside the '+usd(D.budget)+' you gave NapLab')+'. The catch is that it\u2019s softer than the feel {{partner}} asked for. If she sinks too far, look at the Glacier Original again: it\u2019s '+usd(g)+', passes along even less movement and is firm enough for her.';
-  $('#act').innerHTML='<a class="btn pri" href="'+link(best.url)+'" target="_blank" rel="noopener noreferrer">See the DreamCloud Plush</a><a class="btn" href="'+link(glacier.url)+'" target="_blank" rel="noopener noreferrer">See the Glacier Original</a>';
+  $('#why').textContent='You liked its plush feel, it calms movement better than most mattresses, and it has none of the grid {{partner}} dislikes in the Purple. A '+word()+' is '+usd(p)+(S.size==='q'?'':over>0?', which is '+usd(over)+' over your '+usd(D.budget)+' limit':', inside your '+usd(D.budget)+' limit')+'. The catch is that it\u2019s softer than the feel {{partner}} asked for, and some owners report sagging. Before you buy, lie on the Glacier Apex at Mancini\u2019s: it\u2019s '+(price(apex)===p?'the same price':usd(price(apex)))+' and scores higher in tests. If {{partner}} sinks too far into both, the Glacier Original is '+usd(g)+' and firm enough for her.';
+  $('#act').innerHTML='<a class="btn pri" href="'+link(best.url)+'" target="_blank" rel="noopener noreferrer">See the DreamCloud Plush</a><a class="btn" href="'+link(apex.url)+'" target="_blank" rel="noopener noreferrer">See the Glacier Apex</a>';
   const nx=live.filter(d=>d.ends).sort((a,b)=>ymd(a.ends)-ymd(b.ends)).find(d=>d.id!=='purplematch');
   $('#stamp').textContent='Prices checked '+new Date(D.updated).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT.'+(nx?' Next sale to end: '+nx.who+', '+DOW[new Date(ymd(nx.ends)).getUTCDay()]+' '+day(nx.ends)+'.':'');
 }
@@ -43,13 +43,13 @@ function ruler(){
   const at={};D.mattresses.filter(m=>m.firm&&(m.pick||m.id==='copperflex')).forEach(m=>(at[m.firm]=at[m.firm]||[]).push(m));
   Object.keys(at).forEach(k=>{const v=+k,a=at[k];h+='<circle cx="'+x(v)+'" cy="'+y+'" r="8" fill="var(--ink)"/><line x1="'+x(v)+'" x2="'+x(v)+'" y1="'+(y+8)+'" y2="'+(y+38)+'" stroke="var(--ink)" stroke-width="1.2"/>';
     a.forEach((m,i)=>{h+='<text class="bl'+(m.pick?'':' sub')+'" x="'+x(v)+'" y="'+(y+54+i*18)+'" text-anchor="middle">'+esc(m.short)+'</text>'})});
-  box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Firmness out of 10. You asked for 5 to 5.5, {{partner}} for 6 to 6.5. DreamCloud Plush 4, Purple 5, Glacier Original 6, CopperFlex Pro 6.">'+h+'</svg><p class="foot" style="margin-top:0">Firmness is NapLab\u2019s, from 1 to 10; the DreamCloud Plush figure is its estimate. A lighter person feels any mattress as firmer. The Diamond isn\u2019t shown because nobody has measured it. NapLab suggested the CopperFlex Pro for you, but you haven\u2019t tried it.</p>';
+  box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Firmness out of 10. You asked for 5 to 5.5, {{partner}} for 6 to 6.5. DreamCloud Plush 4, Purple 5, Glacier Original 6, CopperFlex Pro 6.">'+h+'</svg><p class="foot" style="margin-top:0">Firmness is NapLab\u2019s, from 1 to 10; the DreamCloud Plush figure is its estimate. A lighter person feels any mattress as firmer. The Diamond isn\u2019t shown because no lab has measured it. NapLab suggested the CopperFlex Pro for you, but you haven\u2019t tried it.</p>';
 }
 
 /* ---- motion bars ---- */
 function shake(){
   const max=10,avg=8.75;
-  $('#shake').innerHTML=top.map(m=>{const g=m.lab&&m.lab.g;if(!g)return '<div class="r none"><span class="n">'+esc(m.short)+'</span><div class="t"><i class="avg" style="left:'+avg*10+'%"></i><span class="v">Nobody has measured it</span></div></div>';
+  $('#shake').innerHTML=top.map(m=>{const g=m.lab&&m.lab.g;if(!g)return '<div class="r none"><span class="n">'+esc(m.short)+'</span><div class="t"><i class="avg" style="left:'+avg*10+'%"></i><span class="v">No lab has measured it</span></div></div>';
     const w=g/max*100,t=g<3.5?'hardly felt':g<6?'very calm':g<avg?'calmer than most':'more than most';
     return '<div class="r"><span class="n">'+esc(m.short)+'</span><div class="t"><i class="avg" style="left:'+avg*10+'%"></i><i class="b" style="width:'+w+'%"></i><span class="v" style="'+(w>60?'right:'+(100-w)+'%;padding:0 8px;color:var(--accentInk)':'left:'+w+'%')+'">'+g.toFixed(1)+' <small'+(w>60?' style="color:inherit"':'')+'>'+t+'</small></span></div></div>'}).join('')+
     '<div class="r axr"><span class="n"></span><div class="ax"><span style="left:'+avg*10+'%">average, about 8.8</span></div></div>';
@@ -115,11 +115,26 @@ function deals(){
   $('#deals').innerHTML=a.map(d=>{const n=d.ends?left(d):null;return '<li><div class="d'+(n!=null&&n<=3?' soon':'')+'">'+(d.ends?'<b>'+leftText(n)+'</b><span>'+DOW[new Date(ymd(d.ends)).getUTCDay()]+', '+day(d.ends)+'</span>':'<b>No end date</b><span>can stop anytime</span>')+'</div><div class="w"><b>'+esc(d.who)+':</b> '+esc(d.what)+'<p>'+esc(d.note)+'</p></div>'+(d.code?'<button type="button" class="code" data-code="'+esc(d.code)+'" aria-label="Copy code '+esc(d.code)+'">'+COPY+'<span>'+esc(d.code)+'</span></button>':'<span></span>')+'</li>'}).join('');
 }
 
+/* ---- other review sites ---- */
+function reviews(){
+  const C=[['purple','Purple'],['dreamcloud','DreamCloud Plush'],['diamond','Diamond Euro Top']],a=(u,t)=>u?'<a href="'+link(u)+'" target="_blank" rel="noopener noreferrer">'+t+'</a>':t;
+  $('#rev').innerHTML='<thead><tr><th scope="col">Site</th>'+C.map(c=>'<th scope="col">'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+D.sites.map(s=>'<tr><th scope="row">'+a(s.url,esc(s.name))+'</th>'+C.map(([k,n])=>{const v=s[k];
+    return '<td data-l="'+n+'"'+(v?'':' class="na"')+'>'+(v?esc(v.t||v)+(v.u?' '+a(v.u,'Read it'):''):'Not tested')+'</td>'}).join('')+'</tr>').join('')+'</tbody>';
+}
+
+/* ---- not tried yet ---- */
+function also(){
+  const a=D.mattresses.filter(m=>m.also).sort((p,q)=>p.also-q.also),k=S.size==='k';
+  $('#alsoLede').textContent='You haven\u2019t tried these. Review sites like them for side sleepers who want a plush or medium feel'+(k?', and all but the Helix are under your '+usd(D.budget)+' limit':'')+'. They\u2019re in the order I\u2019d look at them.';
+  $('#alsolist').innerHTML=a.map(m=>{const L=m.lab,p=price(m),o=m.price.k,over=k&&p>D.budget,F=[['Movement',L.g,1],['Cooling',L.cool,1],['Relief',L.relief,1],['Overall',L.overall,2]].filter(f=>f[1]!=null);
+    return '<li><div><div class="noph">'+BEDI+'</div></div><div><div class="n"><a href="'+link(m.url)+'" target="_blank" rel="noopener noreferrer">'+esc(m.name)+'</a></div><div class="s">'+esc(m.store)+', '+esc(m.feel)+'</div><p class="nt">'+esc(m.note)+'</p></div><div class="pc" style="order:0">'+usd(p!=null?p:o)+'<small>'+(p!=null?word():'king only checked')+'</small>'+(over?'<small>over limit</small>':'')+'</div><div class="m"><dl class="sc">'+F.map(f=>'<div><dt>'+f[0]+'</dt><dd>'+f[1].toFixed(f[2])+'</dd></div>').join('')+'</dl><div class="no">NapLab, <a href="'+link(L.url)+'" target="_blank" rel="noopener noreferrer">tested on '+esc(L.on)+'</a></div></div></li>'}).join('');
+}
+
 /* ---- everything tried ---- */
-const G={liked:'Liked it',okay:'It was okay',none:'No clear verdict',no:'Not for you',untried:'Not tried, but suggested for you'},GO=['liked','okay','none','no','untried'];
+const G={liked:'Liked it',okay:'It was okay',none:'No clear verdict',no:'Not for you'},GO=['liked','okay','none','no'];
 function tried(){
   const v=m=>S.sort==='g'?(m.lab?m.lab.g:99):S.sort==='overall'?(m.lab?-m.lab.overall:99):(price(m)==null?1e9:price(m));
-  let a=D.mattresses.slice(),h='',last=null;
+  let a=D.mattresses.filter(m=>!m.also),h='',last=null;
   if(S.sort==='take')a.sort((p,q)=>GO.indexOf(p.take)-GO.indexOf(q.take));else a.sort((p,q)=>v(p)-v(q));
   a.forEach(m=>{if(S.sort==='take'&&m.take!==last){h+='<li class="gh">'+G[m.take]+'</li>';last=m.take}
     const L=m.lab,p=price(m),o=m.price[S.size==='k'?'q':'k'];
@@ -134,8 +149,8 @@ function lists(){
   $('#todo').addEventListener('change',e=>{done[D.todo[+e.target.dataset.t]]=e.target.checked;try{localStorage.setItem('hh-bed-todo',JSON.stringify(done))}catch(x){}});
   $('#log').innerHTML=D.log.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,30).map(l=>'<li><time datetime="'+l.date+'">'+day(l.date)+'</time><div>'+(l.new&&l.new.length?'<ul>'+l.new.map(n=>'<li style="display:list-item;border:0;padding:1px 0">'+esc(n)+'</li>').join('')+'</ul>':'')+(l.note?'<p>'+esc(l.note)+'</p>':'')+'</div></li>').join('');
 }
-function sized(){head();compare();total();frames();tried();$$('#size button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.size))}
-sized();ruler();shake();deals();lists();
+function sized(){head();compare();total();frames();also();tried();$$('#size button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.size))}
+sized();ruler();shake();deals();reviews();lists();
 
 $('#size').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.size=b.dataset.s;try{localStorage.setItem('hh-bed-size',S.size)}catch(x){}sized()});
 $('#pickm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.on=b.dataset.m;compare();const n=$('#pickm [data-m="'+S.on+'"]');n&&n.focus()});
