@@ -71,7 +71,7 @@ function compare(){
 
 /* ---- whole bed ---- */
 function total(){
-  const C=[['Best match',best,frame,'the feel you liked and solid wood under it'],['Best value',glacier,frame,'if you still like the Glacier without its topper'],['Nicest looking',best,step,'taller headboard, free setup']];
+  const C=[['Best match',best,frame,'the feel you liked and solid wood under it'],['Best value',glacier,frame,'if you still like the Glacier without its topper'],['Nicest looking',best,step,'taller headboard, free setup'+(S.size==='k'&&step.kOut?', but the king is sold out':'')]];
   $('#totLede').textContent='A '+word()+' mattress, a walnut frame, and delivery with setup for the frame, before sales tax.';
   $('#tot').innerHTML='<thead><tr><th scope="col">Pair</th><th scope="col">Mattress</th><th scope="col">Frame</th><th scope="col">Frame delivery</th><th scope="col">Total</th></tr></thead><tbody>'+C.map(([n,m,f,w])=>{const a=price(m),b=price(f),lo=f.ship.lo,hi=f.ship.hi;
     return '<tr><th scope="row">'+n+'<small>'+esc(m.short)+' and '+esc(f.name)+': '+w+'</small></th><td data-l="Mattress">'+usd(a)+'</td><td data-l="Frame">'+usd(b)+'</td><td data-l="Frame delivery">'+(hi?usd(lo)+' to '+usd(hi):'Free')+'</td><td class="t" data-l="Total">'+(hi?'about ':'')+usd(a+b+hi)+'</td></tr>'}).join('')+'</tbody>';
